@@ -5,12 +5,16 @@ import {
 } from '../lib/highwayRules';
 
 describe('Puerto Princesa Tricycle Highway Ban Rules (DILG MC 2020-036 / Ord. 1043)', () => {
-  it('flags Puerto Princesa North & South National Highway corridors (ref 490 / 491)', () => {
+  it('flags Puerto Princesa North & South National Highway corridors (ref 490 / 491) and allows city-proper trike roads', () => {
     expect(isRestrictedPpcHighwayStep({ name: 'Puerto Princesa North Road', ref: '490' })).toBe(true);
     expect(isRestrictedPpcHighwayStep({ name: 'Puerto Princesa South Road', ref: '491' })).toBe(true);
+    expect(isRestrictedPpcHighwayStep({ name: 'Irawan-Tagburos Bypass Road', ref: '' })).toBe(true);
     expect(isRestrictedPpcHighwayStep({ name: 'Malvar Street', ref: '' })).toBe(false);
+    expect(isRestrictedPpcHighwayStep({ name: 'Malvar Street', ref: '491' })).toBe(false);
     expect(isRestrictedPpcHighwayStep({ name: 'Rizal Avenue', ref: '' })).toBe(false);
     expect(isRestrictedPpcHighwayStep({ name: 'Lacao Street', ref: '' })).toBe(false);
+    expect(isRestrictedPpcHighwayStep({ name: 'F. Ponce de Leon Road', ref: '' })).toBe(false);
+    expect(isRestrictedPpcHighwayStep({ name: 'BM Road', ref: '' })).toBe(false);
   });
 
   it('triggers highway restriction advisory when cruising > 250m on National Highway', () => {

@@ -35,4 +35,20 @@ describe('PPC Rule-Based Commute Assistant', () => {
     expect(result?.plans[0].legs[0].mode).toBe('multicab');
     expect(result?.plans[1].legs[0].mode).toBe('trike');
   });
+
+  it('recommends only Direct Tricycle for short trike-allowed Malvar Street hops (ONP -> SM City PPC)', () => {
+    const result = planPpcCommute({
+      originId: 'onp-hospital',
+      destinationId: 'malvar-sm',
+      bracketId: 'gas_70_80',
+      riderCategory: 'regular',
+      language: 'english',
+    });
+
+    expect(result).not.toBeNull();
+    expect(result?.plans).toHaveLength(1);
+    expect(result?.plans[0].id).toBe('direct');
+    expect(result?.plans[0].badge).toBe('Recommended');
+    expect(result?.plans[0].highwayDisclaimer).toBeUndefined();
+  });
 });

@@ -186,9 +186,16 @@ export function planPpcCommute(params: {
   const originToda = findTodaForLandmark(origin);
   const destToda = findTodaForLandmark(destination);
   const directCorridor = findCorridorConnecting(origin.id, destination.id);
+  const directKm = estRoadKm(origin, destination);
+  const hitsHighway = routeTouchesNationalHighway(origin, destination);
+
+  // Only recommend a direct Multicab/Jeepney when the trip traverses a restricted National Highway
+  // or is a longer corridor trip (>= 2.2 km). For short City Proper hops along trike-allowed roads
+  // like Malvar St or Rizal Ave, a direct tricycle is the natural, legal option — no multicab needed.
+  const shouldSuggestDirectMulticab = hitsHighway || directKm >= 2.2;
 
   // 1A. Both origin & destination sit directly on (or a short walk from) the same multicab/jeepney corridor
-  if (directCorridor) {
+  if (directCorridor && shouldSuggestDirectMulticab) {
     const corridorFare = Number((directCorridor.baseFarePhp * discountMultiplier).toFixed(2));
     const distKm = estRoadKm(origin, destination);
     const modeWord = directCorridor.mode === 'jeepney' ? 'jeepney' : 'multicab';
@@ -259,7 +266,7 @@ export function planPpcCommute(params: {
       pickupAccessTip: buildMainRoadAccessTip(origin, 'pickup', isTaglish),
       dropoffAccessTip: buildMainRoadAccessTip(destination, 'dropoff', isTaglish),
     });
-  } else {
+  } else if (!directCorridor) {
     // 1B. Multimodal Commute: Origin -> (optional TODA trike to main road) -> Multicab/Jeepney -> (optional TODA trike to Destination)
     const originHubId =
       originAccess.type === 'trike_to_main_road' && originAccess.kantoLandmarkId
@@ -386,18 +393,22 @@ export function planPpcCommute(params: {
   }
 
   // 2. Always provide Direct Tricycle Option (Ordinance 1185) + Highway Reroute Disclaimer if applicable
-  const directKm = estRoadKm(origin, destination);
   const directFare = calculateOrdinance1185Fare({
     distanceKm: directKm,
     bracketId: params.bracketId,
     riderCategory: params.riderCategory,
   });
-  const hitsHighway = routeTouchesNationalHighway(origin, destination);
 
   plans.push({
     id: 'direct',
     label: isTaglish ? 'Diretsong Tricycle (Point-to-Point)' : 'Direct Tricycle (Point-to-Point)',
-    badge: hitsHighway ? (isTaglish ? 'Inner-Road Detour' : 'Side-Road Detour') : plans.length === 0 ? 'Best Option' : 'Fastest',
+    badge: hitsHighway
+      ? isTaglish
+        ? 'Inner-Road Detour'
+        : 'Side-Road Detour'
+      : plans.length === 0
+        ? 'Recommended'
+        : 'Fastest',
     totalFarePhp: directFare.activePerPassengerPhp,
     estimatedMinutes: Math.max(5, Math.round((directKm / (hitsHighway ? 16 : 19)) * 60)),
     legs: [
@@ -417,9 +428,13 @@ export function planPpcCommute(params: {
       ? isTaglish
         ? `Dahil bawal ang tricycle sa National Highway, dadaan ito sa mga loobang/secondary road papuntang ${destName}.`
         : `Because tricycles cannot cruise the National Highway, drivers must reroute via inner secondary roads to ${destName}.`
-      : isTaglish
-        ? `Diretsong sakay ng tricycle mula ${originName} hanggang ${destName} (~${directKm} km, ₱${directFare.activePerPassengerPhp.toFixed(2)} regular shared).`
-        : `Take a direct tricycle from ${originName} to ${destName} (~${directKm} km, ₱${directFare.activePerPassengerPhp.toFixed(2)} shared ride).`,
+      : plans.length === 0
+        ? isTaglish
+          ? `Pwedeng-pwede ang tricycle direkta sa rutang ito (${directKm} km, ₱${directFare.activePerPassengerPhp.toFixed(2)} shared) — hindi na kailangan ng multicab o jeep.`
+          : `Tricycles can legally drive directly along this city-proper route (~${directKm} km, ₱${directFare.activePerPassengerPhp.toFixed(2)} shared) — no multicab or jeepney transfer needed.`
+        : isTaglish
+          ? `Diretsong sakay ng tricycle mula ${originName} hanggang ${destName} (~${directKm} km, ₱${directFare.activePerPassengerPhp.toFixed(2)} regular shared).`
+          : `Take a direct tricycle from ${originName} to ${destName} (~${directKm} km, ₱${directFare.activePerPassengerPhp.toFixed(2)} shared ride).`,
     highwayDisclaimer: hitsHighway
       ? isTaglish
         ? 'Paalala: Hindi makakadaan nang diretso ang tricycle sa National Highway (DILG MC 2020-036). Maaaring ibang loobang kalsada ang daanan ng driver at maaaring mas mataas sa regular na pasahe ang singilin.'

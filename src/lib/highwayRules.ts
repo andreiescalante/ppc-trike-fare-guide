@@ -22,11 +22,43 @@ export interface HighwayAdvisory {
 
 /**
  * Under DILG MC 2020-036 and Puerto Princesa City Ordinance No. 1043 (Tricycle Route Plan),
- * tricycles are barred from continuously cruising along National Highways (Route 490 / 491:
- * Puerto Princesa North Road & urban Puerto Princesa South Road), while short crossings or
- * brief transitions (<= 250m) into side streets are permitted at designated intersections.
+ * commuter tricycles are barred from continuously cruising along National Highways
+ * (Route 490 / 491: Puerto Princesa North Road, Puerto Princesa South Road, and the
+ * Irawan–Tagburos Bypass Road), while short crossings (<= 250m) are permitted at intersections.
+ *
+ * Conversely, tricycles ARE allowed on City Proper arterials (Malvar Street, Rizal Avenue,
+ * Lacao Street, Valencia Street, Manalo Street/Ext, H. Mendoza Street, etc.) and secondary
+ * parallel/barangay roads (F. Ponce de Leon Rd, BM Rd, Abanico Rd, Pineda Rd, Libis Rd, etc.).
  */
 export const RESTRICTED_HIGHWAY_THRESHOLD_M = 250;
+
+const ALLOWED_PPC_TRIKE_ROAD_PATTERNS = [
+  /\bmalvar\b/i,
+  /\brizal avenue\b/i,
+  /\brizal ave\b/i,
+  /\blacao\b/i,
+  /\bvalencia\b/i,
+  /\bmanalo\b/i,
+  /\bh\.?\s*mendoza\b/i,
+  /\bp\.?\s*vicente\b/i,
+  /\broxas\b/i,
+  /\btaft\b/i,
+  /\bfernandez\b/i,
+  /\bsandoval\b/i,
+  /\babueg\b/i,
+  /\bbancao-?bancao\b/i,
+  /\bf\.?\s*ponce de leon\b/i,
+  /\blibis\b/i,
+  /\bbm road\b/i,
+  /\bpineda\b/i,
+  /\babanico\b/i,
+  /\bcalle santos lanzanas\b/i,
+  /\bm\.?\s*reynoso\b/i,
+  /\bwescom\b/i,
+  /\bairport access\b/i,
+  /\btiniguiban road\b/i,
+  /\bsan juan road\b/i,
+];
 
 const RESTRICTED_ROAD_NAME_PATTERNS = [
   /puerto princesa north road/i,
@@ -35,14 +67,27 @@ const RESTRICTED_ROAD_NAME_PATTERNS = [
   /palawan south road/i,
   /north national highway/i,
   /south national highway/i,
+  /irawan[\s-]+tagburos/i,
+  /puerto princesa bypass/i,
   /\bnational highway\b/i,
 ];
 
 const RESTRICTED_HIGHWAY_REFS = new Set(['490', '491', 'N490', 'N491']);
 
+export function isAllowedPpcTrikeRoadName(name: string): boolean {
+  const trimmed = name.trim();
+  if (!trimmed) return false;
+  return ALLOWED_PPC_TRIKE_ROAD_PATTERNS.some((re) => re.test(trimmed));
+}
+
 export function isRestrictedPpcHighwayStep(step: Pick<OsrmStepLike, 'name' | 'ref'>): boolean {
   const name = (step.name ?? '').trim();
   const ref = (step.ref ?? '').trim().toUpperCase();
+
+  // Explicitly allowed city-proper & secondary trike roads (e.g. Malvar St, Rizal Ave, BM Rd)
+  if (name && isAllowedPpcTrikeRoadName(name)) {
+    return false;
+  }
 
   if (ref) {
     const tokens = ref.split(/[;,\s/]+/);
