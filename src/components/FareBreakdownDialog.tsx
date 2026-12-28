@@ -21,6 +21,7 @@ interface FareBreakdownDialogProps {
   passengers: number;
   routeSource: 'osrm' | 'offline-estimate' | null;
   highwayAdvisory?: HighwayAdvisory | null;
+  isSideRoadDetour?: boolean;
   language: AppLanguage;
 }
 
@@ -64,6 +65,7 @@ export function FareBreakdownDialog({
   passengers,
   routeSource,
   highwayAdvisory,
+  isSideRoadDetour = false,
   language,
 }: FareBreakdownDialogProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
@@ -276,13 +278,30 @@ export function FareBreakdownDialog({
           </dl>
 
           {highwayAdvisory?.hasRestrictedHighway && (
-            <p className="mt-3 rounded-[var(--radius-inner)] border border-[var(--accent-primary)]/30 bg-[var(--bg-subtle)] px-3 py-2 text-xs leading-relaxed text-[var(--ink-primary)]">
+            <p
+              className="mt-3 rounded-[var(--radius-inner)] border px-3 py-2 text-xs leading-relaxed"
+              style={{
+                background: 'var(--alert-bg)',
+                borderColor: 'var(--alert-border)',
+                color: 'var(--alert-ink)',
+              }}
+            >
               <strong>
-                {isTaglish ? 'Paalala sa National Highway:' : 'National Highway Notice:'}
+                {isSideRoadDetour
+                  ? isTaglish
+                    ? 'Paalala sa Side-Road Detour:'
+                    : 'Side-Road Detour Disclaimer:'
+                  : isTaglish
+                    ? 'Paalala sa National Highway:'
+                    : 'National Highway Notice:'}
               </strong>{' '}
-              {isTaglish
-                ? `May ~${highwayAdvisory.restrictedDistanceKm} km sa ${highwayAdvisory.restrictedRoadNames.join(' / ')} kung saan bawal bumiyahe ang regular na tricycle (DILG MC 2020-036). Gumamit ng multicab/jeepney o inaasahang dadaan sa inner roads.`
-                : `~${highwayAdvisory.restrictedDistanceKm} km uses ${highwayAdvisory.restrictedRoadNames.join(' / ')}, where commuter tricycles are restricted (DILG MC 2020-036). Consider a multicab/jeepney or expect an inner-road detour.`}
+              {isSideRoadDetour
+                ? isTaglish
+                  ? 'Hindi makakadaan ang tricycle sa National Highway kaya ito ay tinatayang inner-road detour. Maaaring ibang kalsada ang daanan ng driver at maaaring mas mataas sa regular na pasahe ang singilin.'
+                  : 'Because tricycles cannot cruise the National Highway, this shows a likely inner-road detour. Drivers may take a different side road and may charge more than normal shared fares.'
+                : isTaglish
+                  ? `May ~${highwayAdvisory.restrictedDistanceKm} km sa ${highwayAdvisory.restrictedRoadNames.join(' / ')} kung saan bawal bumiyahe ang regular na tricycle (DILG MC 2020-036). Gumamit ng multicab/jeepney o inaasahang dadaan sa inner roads.`
+                  : `~${highwayAdvisory.restrictedDistanceKm} km uses ${highwayAdvisory.restrictedRoadNames.join(' / ')}, where commuter tricycles are restricted (DILG MC 2020-036). Consider a multicab/jeepney or expect an inner-road detour.`}
             </p>
           )}
 

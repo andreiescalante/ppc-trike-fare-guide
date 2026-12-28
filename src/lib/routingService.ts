@@ -6,9 +6,18 @@ import {
 import {
   analyzePpcRouteHighwayRestrictions,
   createEmptyHighwayAdvisory,
+  isRestrictedPpcHighwayStep,
   type HighwayAdvisory,
   type OsrmStepLike,
 } from './highwayRules';
+
+export interface TrikeDetourRoute {
+  distanceKm: number;
+  durationMin: number;
+  coordinates: [number, number][];
+  viaRoads: string[];
+  highwayAdvisory: HighwayAdvisory;
+}
 
 export interface RouteResult {
   distanceKm: number;
@@ -16,9 +25,11 @@ export interface RouteResult {
   coordinates: [number, number][]; // [lat, lng] road polyline for Leaflet
   source: 'osrm' | 'offline-estimate';
   highwayAdvisory: HighwayAdvisory;
+  /** Likely inner/secondary-road detour a tricycle may take when the main route uses a restricted highway */
+  trikeDetour?: TrikeDetourRoute | null;
 }
 
-const ROUTE_CACHE_PREFIX = 'ppc-route-v4:';
+const ROUTE_CACHE_PREFIX = 'ppc-route-v5:';
 const ROAD_WINDING_FACTOR = 1.28;
 
 /**
@@ -30,6 +41,29 @@ const OSRM_BASES = [
   'https://routing.openstreetmap.de/routed-car',
   'https://router.project-osrm.org',
 ] as const;
+
+/**
+ * Empirically verified connected Puerto Princesa secondary/inner-road bypass corridors
+ * parallel to the San Pedro / San Manuel / Robinsons National Highway stretch.
+ */
+const PPC_INNER_BYPASS_CORRIDORS: ReadonlyArray<{
+  id: string;
+  waypointsSouthToNorth: LatLngPoint[];
+}> = [
+  {
+    id: 'san-pedro-east-inner',
+    // F. Ponce de Leon Rd -> Calle Santos Lanzanas -> Libis C Factor Rd -> BM Road
+    waypointsSouthToNorth: [
+      { lat: 9.7565, lng: 118.7528 },
+      { lat: 9.7655, lng: 118.7532 },
+    ],
+  },
+  {
+    id: 'san-pedro-west-inner',
+    // Abanico / Pineda Road west of the National Highway
+    waypointsSouthToNorth: [{ lat: 9.7575, lng: 118.7435 }],
+  },
+];
 
 function makeCacheKey(a: LatLngPoint, b: LatLngPoint): string {
   const fmt = (n: number) => n.toFixed(4);
@@ -52,6 +86,7 @@ export function buildOfflineRouteEstimate(
     ],
     source: 'offline-estimate',
     highwayAdvisory: createEmptyHighwayAdvisory(),
+    trikeDetour: null,
   };
 }
 
@@ -111,13 +146,21 @@ export async function snapPointToCommuterRoad(
   return point;
 }
 
-async function queryOsrmEndpoint(
+interface RawOsrmRoute {
+  distanceKm: number;
+  durationMin: number;
+  coordinates: [number, number][];
+  steps: OsrmStepLike[];
+  highwayAdvisory: HighwayAdvisory;
+}
+
+async function queryOsrmWaypoints(
   base: string,
-  origin: LatLngPoint,
-  destination: LatLngPoint,
+  points: LatLngPoint[],
   signal?: AbortSignal
-): Promise<RouteResult | null> {
-  const url = `${base}/route/v1/driving/${origin.lng},${origin.lat};${destination.lng},${destination.lat}?overview=full&geometries=geojson&steps=true&continue_straight=false`;
+): Promise<RawOsrmRoute | null> {
+  const coordStr = points.map((p) => `${p.lng},${p.lat}`).join(';');
+  const url = `${base}/route/v1/driving/${coordStr}?overview=full&geometries=geojson&steps=true&continue_straight=false`;
 
   const timeoutController = new AbortController();
   const timeoutId = setTimeout(() => timeoutController.abort(), 7500);
@@ -151,7 +194,7 @@ async function queryOsrmEndpoint(
       distanceKm: Number((route.distance / 1000).toFixed(2)),
       durationMin: Math.max(2, Math.round(route.duration / 60)),
       coordinates: coords.map(([lng, lat]) => [lat, lng]),
-      source: 'osrm',
+      steps,
       highwayAdvisory,
     };
   } catch (err) {
@@ -166,9 +209,88 @@ async function queryOsrmEndpoint(
 }
 
 /**
+ * Attempts to find a real street-following inner/secondary-road detour when the main route
+ * uses restricted National Highways along the San Pedro / San Manuel / Robinsons stretch.
+ */
+async function computeLikelyTrikeDetour(
+  origin: LatLngPoint,
+  destination: LatLngPoint,
+  mainRoute: RawOsrmRoute,
+  signal?: AbortSignal
+): Promise<TrikeDetourRoute | null> {
+  if (!mainRoute.highwayAdvisory.hasRestrictedHighway) return null;
+
+  const minLat = Math.min(origin.lat, destination.lat);
+  const maxLat = Math.max(origin.lat, destination.lat);
+  const goingNorth = destination.lat >= origin.lat;
+
+  // Only attempt San Pedro / San Manuel parallel bypass if route spans across that band
+  const spansSanPedroBand = maxLat >= 9.758 && minLat <= 9.766;
+  if (!spansSanPedroBand) return null;
+
+  const candidates = await Promise.all(
+    PPC_INNER_BYPASS_CORRIDORS.map(async (corridor) => {
+      const ordered = goingNorth
+        ? corridor.waypointsSouthToNorth
+        : [...corridor.waypointsSouthToNorth].reverse();
+      // Keep only waypoints roughly between origin & destination lat band (with small buffer)
+      const inBand = ordered.filter(
+        (wp) => wp.lat >= minLat - 0.004 && wp.lat <= maxLat + 0.004
+      );
+      if (inBand.length === 0) return null;
+
+      const raw = await queryOsrmWaypoints(
+        OSRM_BASES[0],
+        [origin, ...inBand, destination],
+        signal
+      );
+      if (!raw) return null;
+
+      // Accept only if it genuinely reduces National Highway usage and stays a plausible detour
+      const hwyReducedBy =
+        mainRoute.highwayAdvisory.restrictedDistanceKm -
+        raw.highwayAdvisory.restrictedDistanceKm;
+      if (hwyReducedBy < 0.25) return null;
+      if (raw.distanceKm > Math.max(mainRoute.distanceKm * 1.9, mainRoute.distanceKm + 2.5)) {
+        return null;
+      }
+
+      const viaRoads = Array.from(
+        new Set(
+          raw.steps
+            .filter((s) => s.name && s.distance >= 80 && !isRestrictedPpcHighwayStep(s))
+            .map((s) => s.name!.trim())
+        )
+      ).slice(0, 4);
+
+      return {
+        distanceKm: raw.distanceKm,
+        durationMin: raw.durationMin,
+        coordinates: raw.coordinates,
+        viaRoads,
+        highwayAdvisory: raw.highwayAdvisory,
+      } satisfies TrikeDetourRoute;
+    })
+  );
+
+  const valid = candidates.filter((c): c is TrikeDetourRoute => Boolean(c));
+  if (valid.length === 0) return null;
+
+  // Pick the detour with the least remaining highway distance (tie-break: shortest total distance)
+  valid.sort((a, b) => {
+    const hwyDiff =
+      a.highwayAdvisory.restrictedDistanceKm - b.highwayAdvisory.restrictedDistanceKm;
+    if (Math.abs(hwyDiff) > 0.25) return hwyDiff;
+    return a.distanceKm - b.distanceKm;
+  });
+
+  return valid[0];
+}
+
+/**
  * Computes road-following street route strictly inside Puerto Princesa City bounds.
- * Queries two independent OSM OSRM road routers (with an automatic online retry) so routes
- * strictly follow real streets and detect restricted National Highway stretches.
+ * Detects restricted National Highway segments and, when applicable, computes a likely
+ * inner/secondary-road tricycle detour for commuter transparency.
  */
 export async function fetchPpcRoute(
   origin: LatLngPoint,
@@ -197,8 +319,21 @@ export async function fetchPpcRoute(
 
   for (let pass = 0; pass < maxPasses; pass++) {
     for (const base of OSRM_BASES) {
-      const result = await queryOsrmEndpoint(base, origin, destination, signal);
-      if (result) {
+      const raw = await queryOsrmWaypoints(base, [origin, destination], signal);
+      if (raw) {
+        const trikeDetour = raw.highwayAdvisory.hasRestrictedHighway
+          ? await computeLikelyTrikeDetour(origin, destination, raw, signal)
+          : null;
+
+        const result: RouteResult = {
+          distanceKm: raw.distanceKm,
+          durationMin: raw.durationMin,
+          coordinates: raw.coordinates,
+          source: 'osrm',
+          highwayAdvisory: raw.highwayAdvisory,
+          trikeDetour,
+        };
+
         try {
           sessionStorage.setItem(key, JSON.stringify(result));
         } catch {

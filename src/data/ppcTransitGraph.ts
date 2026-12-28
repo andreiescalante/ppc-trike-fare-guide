@@ -1,3 +1,15 @@
+export type MainRoadAccessType = 'on_main_road' | 'walk_to_main_road' | 'trike_to_main_road';
+
+export interface MainRoadAccessInfo {
+  type: MainRoadAccessType;
+  /** Exact name of the nearest main multicab/jeepney road */
+  mainRoadName: string;
+  /** Approx. walking minutes when type === 'walk_to_main_road' */
+  walkMinutes?: number;
+  /** Nearest kanto / transfer landmark ID when type === 'trike_to_main_road' */
+  kantoLandmarkId?: string;
+}
+
 export interface Landmark {
   id: string;
   name: string;
@@ -8,6 +20,8 @@ export interface Landmark {
   type: 'hub' | 'landmark' | 'toda_terminal' | 'mall' | 'school' | 'hospital' | 'transport';
   servedByCorridors: string[];
   servedByTodas: string[];
+  /** Optional explicit main-road access hint (inferred cleanly if omitted) */
+  mainRoadAccess?: MainRoadAccessInfo;
 }
 
 export interface TransitCorridor {
@@ -99,6 +113,11 @@ export const PPC_LANDMARKS: readonly Landmark[] = [
     type: 'landmark',
     servedByCorridors: [],
     servedByTodas: ['city-proper-toda'],
+    mainRoadAccess: {
+      type: 'walk_to_main_road',
+      mainRoadName: 'Malvar Street / Rizal Avenue',
+      walkMinutes: 5,
+    },
   },
   {
     id: 'pps-seaport',
@@ -110,6 +129,11 @@ export const PPC_LANDMARKS: readonly Landmark[] = [
     type: 'transport',
     servedByCorridors: [],
     servedByTodas: ['city-proper-toda'],
+    mainRoadAccess: {
+      type: 'walk_to_main_road',
+      mainRoadName: 'Rizal Avenue',
+      walkMinutes: 4,
+    },
   },
   {
     id: 'plaza-cuartel',
@@ -121,6 +145,11 @@ export const PPC_LANDMARKS: readonly Landmark[] = [
     type: 'landmark',
     servedByCorridors: [],
     servedByTodas: ['city-proper-toda'],
+    mainRoadAccess: {
+      type: 'walk_to_main_road',
+      mainRoadName: 'Rizal Avenue',
+      walkMinutes: 2,
+    },
   },
   {
     id: 'immaculate-cathedral',
@@ -132,6 +161,11 @@ export const PPC_LANDMARKS: readonly Landmark[] = [
     type: 'landmark',
     servedByCorridors: [],
     servedByTodas: ['city-proper-toda'],
+    mainRoadAccess: {
+      type: 'walk_to_main_road',
+      mainRoadName: 'Rizal Avenue',
+      walkMinutes: 2,
+    },
   },
   {
     id: 'provincial-capitol',
@@ -207,8 +241,13 @@ export const PPC_LANDMARKS: readonly Landmark[] = [
     lat: 9.74624,
     lng: 118.7506,
     type: 'transport',
-    servedByCorridors: ['multicab-rizal-san-pedro'],
+    servedByCorridors: ['multicab-rizal-san-pedro', 'multicab-rizal-san-jose'],
     servedByTodas: ['airport-toda', 'city-proper-toda'],
+    mainRoadAccess: {
+      type: 'walk_to_main_road',
+      mainRoadName: 'Puerto Princesa South Road (National Hwy)',
+      walkMinutes: 5,
+    },
   },
   {
     id: 'junction-1',
@@ -275,6 +314,11 @@ export const PPC_LANDMARKS: readonly Landmark[] = [
     type: 'landmark',
     servedByCorridors: [],
     servedByTodas: ['libis-toda'],
+    mainRoadAccess: {
+      type: 'trike_to_main_road',
+      mainRoadName: 'Puerto Princesa North Road (Kanto ng Libis)',
+      kantoLandmarkId: 'kanto-libis',
+    },
   },
   {
     id: 'costa-palawan',
@@ -286,6 +330,11 @@ export const PPC_LANDMARKS: readonly Landmark[] = [
     type: 'landmark',
     servedByCorridors: [],
     servedByTodas: ['libis-toda'],
+    mainRoadAccess: {
+      type: 'trike_to_main_road',
+      mainRoadName: 'Puerto Princesa North Road (Kanto ng Libis)',
+      kantoLandmarkId: 'kanto-libis',
+    },
   },
   {
     id: 'adventist-hospital',
@@ -330,6 +379,11 @@ export const PPC_LANDMARKS: readonly Landmark[] = [
     type: 'landmark',
     servedByCorridors: [],
     servedByTodas: ['san-manuel-toda'],
+    mainRoadAccess: {
+      type: 'trike_to_main_road',
+      mainRoadName: 'Puerto Princesa North Road (BM Road corner)',
+      kantoLandmarkId: 'robinsons-palawan',
+    },
   },
   {
     id: 'hartman-san-manuel',
@@ -341,6 +395,11 @@ export const PPC_LANDMARKS: readonly Landmark[] = [
     type: 'landmark',
     servedByCorridors: [],
     servedByTodas: ['san-manuel-toda', 'libis-toda'],
+    mainRoadAccess: {
+      type: 'trike_to_main_road',
+      mainRoadName: 'Puerto Princesa North Road (Robinsons / BM Rd)',
+      kantoLandmarkId: 'robinsons-palawan',
+    },
   },
   {
     id: 'microtel-ppc',
@@ -352,6 +411,11 @@ export const PPC_LANDMARKS: readonly Landmark[] = [
     type: 'landmark',
     servedByCorridors: [],
     servedByTodas: ['san-jose-toda'],
+    mainRoadAccess: {
+      type: 'trike_to_main_road',
+      mainRoadName: 'Puerto Princesa North Road (San Jose Terminal)',
+      kantoLandmarkId: 'san-jose-new-market',
+    },
   },
 
   // --- Tiniguiban, San Jose, Santa Monica, Sicsican & Tagburos ---
@@ -453,6 +517,11 @@ export const PPC_LANDMARKS: readonly Landmark[] = [
     type: 'landmark',
     servedByCorridors: [],
     servedByTodas: ['sta-monica-toda'],
+    mainRoadAccess: {
+      type: 'trike_to_main_road',
+      mainRoadName: 'Puerto Princesa South Road (Santa Monica)',
+      kantoLandmarkId: 'city-hall',
+    },
   },
   {
     id: 'bakers-hill',
@@ -464,6 +533,11 @@ export const PPC_LANDMARKS: readonly Landmark[] = [
     type: 'landmark',
     servedByCorridors: [],
     servedByTodas: ['sta-monica-toda'],
+    mainRoadAccess: {
+      type: 'trike_to_main_road',
+      mainRoadName: 'Puerto Princesa South Road (Santa Monica / City Hall)',
+      kantoLandmarkId: 'city-hall',
+    },
   },
   {
     id: 'sicsican-junction',
@@ -499,6 +573,11 @@ export const PPC_LANDMARKS: readonly Landmark[] = [
     type: 'landmark',
     servedByCorridors: [],
     servedByTodas: ['bancao-toda'],
+    mainRoadAccess: {
+      type: 'trike_to_main_road',
+      mainRoadName: 'Manalo Extension / Bancao-Bancao Road',
+      kantoLandmarkId: 'bancao-bancao',
+    },
   },
   {
     id: 'pristine-beach',
@@ -510,6 +589,11 @@ export const PPC_LANDMARKS: readonly Landmark[] = [
     type: 'landmark',
     servedByCorridors: [],
     servedByTodas: ['bancao-toda'],
+    mainRoadAccess: {
+      type: 'trike_to_main_road',
+      mainRoadName: 'Manalo Extension / Bancao-Bancao Road',
+      kantoLandmarkId: 'bancao-bancao',
+    },
   },
   {
     id: 'bancao-bancao',
@@ -723,6 +807,33 @@ export const PPC_TODAS: readonly TodaZone[] = [
 
 export function findLandmarkById(id: string): Landmark | undefined {
   return PPC_LANDMARKS.find((l) => l.id === id);
+}
+
+/**
+ * Returns main-road access guidance for any PPC landmark (on main road, short walk, or TODA trike).
+ */
+export function getLandmarkMainRoadAccess(lm: Landmark): MainRoadAccessInfo {
+  if (lm.mainRoadAccess) return lm.mainRoadAccess;
+
+  const roadByBarangay: Record<string, string> = {
+    Poblacion: 'Rizal Avenue / Malvar Street',
+    Manggahan: 'Rizal Avenue',
+    Maningning: 'Lacao Street / Rizal Avenue',
+    'San Miguel': 'Rizal Avenue / Malvar Street',
+    'San Pedro': 'Puerto Princesa North Road (National Hwy)',
+    'San Manuel': 'Puerto Princesa North Road (National Hwy)',
+    'San Jose': 'Puerto Princesa North Road (National Hwy)',
+    Tiniguiban: 'Puerto Princesa South Road (National Hwy)',
+    'Santa Monica': 'Puerto Princesa South Road (Santa Monica Rd)',
+    Sicsican: 'Puerto Princesa South Road (National Hwy)',
+    Tagburos: 'Puerto Princesa North Road (National Hwy)',
+    'Bancao-Bancao': 'Manalo Extension / Bancao-Bancao Road',
+  };
+
+  return {
+    type: 'on_main_road',
+    mainRoadName: roadByBarangay[lm.barangay] ?? 'National Highway',
+  };
 }
 
 export function searchPpcLandmarks(query: string): Landmark[] {

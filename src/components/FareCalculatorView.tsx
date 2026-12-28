@@ -32,6 +32,7 @@ import {
 } from '../lib/fareCalculator';
 import type { PlaceSearchResult } from '../lib/geocodingService';
 import type { HighwayAdvisory } from '../lib/highwayRules';
+import type { TrikeDetourRoute } from '../lib/routingService';
 import type { AppLanguage } from '../lib/theme';
 import { FareBreakdownDialog } from './FareBreakdownDialog';
 import { PlaceSearchInput } from './PlaceSearchInput';
@@ -45,6 +46,9 @@ interface FareCalculatorViewProps {
   activePinMode: 'pickup' | 'dropoff';
   routeCoordinates: [number, number][];
   highwayAdvisory: HighwayAdvisory | null;
+  activeHighwayAdvisory: HighwayAdvisory | null;
+  trikeDetour: TrikeDetourRoute | null;
+  useTrikeDetour: boolean;
   routeSource: 'osrm' | 'offline-estimate' | null;
   durationMin: number | null;
   isRouting: boolean;
@@ -69,6 +73,7 @@ interface FareCalculatorViewProps {
   onTripTypeChange: (type: TripType) => void;
   onPassengersChange: (count: number) => void;
   onBracketChange: (id: GasBracketId) => void;
+  onToggleTrikeDetour: () => void;
   onOpenTariff: () => void;
   onOpenJeepneyRoutes: () => void;
 }
@@ -88,6 +93,9 @@ export function FareCalculatorView({
   activePinMode,
   routeCoordinates,
   highwayAdvisory,
+  activeHighwayAdvisory,
+  trikeDetour,
+  useTrikeDetour,
   routeSource,
   durationMin,
   isRouting,
@@ -112,6 +120,7 @@ export function FareCalculatorView({
   onTripTypeChange,
   onPassengersChange,
   onBracketChange,
+  onToggleTrikeDetour,
   onOpenTariff,
   onOpenJeepneyRoutes,
 }: FareCalculatorViewProps) {
@@ -430,66 +439,119 @@ export function FareCalculatorView({
               </div>
             </button>
 
-            {/* National Highway Tricycle Ban Advisory (DILG MC 2020-036 / City Ord. 1043) */}
+            {/* National Highway Tricycle Ban Alert (Subtle Translucent Red Alert — DILG MC 2020-036) */}
             {highwayAdvisory?.hasRestrictedHighway && (
               <div
-                role="note"
-                className="rounded-[14px] border border-[var(--accent-primary)]/35 bg-[var(--bg-subtle)] p-3 text-left"
+                role="alert"
+                className="rounded-[14px] border p-3 text-left"
+                style={{
+                  background: 'var(--alert-bg)',
+                  borderColor: 'var(--alert-border)',
+                  color: 'var(--alert-ink)',
+                }}
               >
                 <div className="flex items-start gap-2">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ink-primary)]" />
-                  <div className="min-w-0 flex-1 space-y-1">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-xs font-extrabold text-[var(--ink-primary)]">
-                        {isTaglish
-                          ? 'Bawal ang Trike sa National Highway'
-                          : 'National Highway — No Commuter Trikes'}
+                      <span className="text-xs font-extrabold">
+                        {useTrikeDetour && trikeDetour
+                          ? isTaglish
+                            ? 'Tinatayang Side-Road Detour ng Trike'
+                            : 'Likely Trike Side-Road Detour'
+                          : isTaglish
+                            ? 'Bawal ang Trike sa National Highway'
+                            : 'National Highway — No Commuter Trikes'}
                       </span>
-                      <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[var(--ink-secondary)]">
+                      <span
+                        className="rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide"
+                        style={{ borderColor: 'var(--alert-border)' }}
+                      >
                         DILG MC 2020-036
                       </span>
                     </div>
-                    <p className="text-[11px] leading-snug text-[var(--ink-secondary)]">
-                      {isTaglish ? (
-                        <>
-                          Dumadaan ito sa{' '}
-                          <strong className="text-[var(--ink-primary)]">
-                            {highwayAdvisory.restrictedRoadNames.join(' & ')}
-                          </strong>{' '}
-                          (~{highwayAdvisory.restrictedDistanceKm} km). Mas mainam sumakay ng{' '}
-                          <strong className="text-[var(--ink-primary)]">Multicab o Jeepney</strong>{' '}
-                          (₱13–₱15), o dadaan ang tricycle sa mga loobang kalsada (maaaring mas
-                          mahaba o special/pakyaw).
-                        </>
-                      ) : (
-                        <>
-                          This route uses{' '}
-                          <strong className="text-[var(--ink-primary)]">
-                            {highwayAdvisory.restrictedRoadNames.join(' & ')}
-                          </strong>{' '}
-                          (~{highwayAdvisory.restrictedDistanceKm} km), where commuter tricycles
-                          cannot cruise. Take a{' '}
-                          <strong className="text-[var(--ink-primary)]">Multicab or Jeepney</strong>{' '}
-                          (~₱13–₱15), or expect a tricycle to reroute via inner side roads / private
-                          charter.
-                        </>
+
+                    {useTrikeDetour && trikeDetour ? (
+                      <p className="text-[11px] leading-snug" style={{ color: 'var(--alert-sub)' }}>
+                        {isTaglish ? (
+                          <>
+                            Posibleng daan ng trike via{' '}
+                            <strong>{trikeDetour.viaRoads.join(' → ') || 'inner side roads'}</strong>{' '}
+                            (~{trikeDetour.distanceKm} km). <strong>Paalala:</strong> Maaaring ibang
+                            loobang kalsada ang daanan ng driver at maaaring mas mataas sa normal na
+                            pasahe ang singilin.
+                          </>
+                        ) : (
+                          <>
+                            Estimated inner-road route via{' '}
+                            <strong>{trikeDetour.viaRoads.join(' → ') || 'secondary streets'}</strong>{' '}
+                            (~{trikeDetour.distanceKm} km). <strong>Disclaimer:</strong> Drivers may
+                            or may not take this side road and may charge more than standard shared
+                            fares.
+                          </>
+                        )}
+                      </p>
+                    ) : (
+                      <p className="text-[11px] leading-snug" style={{ color: 'var(--alert-sub)' }}>
+                        {isTaglish ? (
+                          <>
+                            Dumadaan ito sa{' '}
+                            <strong>{highwayAdvisory.restrictedRoadNames.join(' & ')}</strong> (~
+                            {highwayAdvisory.restrictedDistanceKm} km). Sumakay ng{' '}
+                            <strong>Multicab o Jeepney</strong> (₱13–₱15), o i-preview ang posibleng
+                            side-road detour ng tricycle.
+                          </>
+                        ) : (
+                          <>
+                            This path uses{' '}
+                            <strong>{highwayAdvisory.restrictedRoadNames.join(' & ')}</strong> (~
+                            {highwayAdvisory.restrictedDistanceKm} km), where commuter tricycles
+                            cannot cruise. Take a <strong>Multicab or Jeepney</strong> (~₱13–₱15),
+                            or preview a likely inner side-road detour.
+                          </>
+                        )}
+                      </p>
+                    )}
+
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={onOpenJeepneyRoutes}
+                        className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-bold transition hover:opacity-90"
+                        style={{
+                          background: 'var(--alert-btn-bg)',
+                          color: 'var(--alert-btn-ink)',
+                        }}
+                      >
+                        <Bus className="h-3.5 w-3.5 shrink-0" />
+                        <span>
+                          {isTaglish
+                            ? 'Multicab / Jeep Route'
+                            : 'See Multicab / Jeepney Route'}
+                        </span>
+                        <ArrowRight className="h-3 w-3 shrink-0" />
+                      </button>
+
+                      {trikeDetour && (
+                        <button
+                          type="button"
+                          onClick={onToggleTrikeDetour}
+                          className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border bg-[var(--bg-elevated)] px-2.5 text-[11px] font-bold transition hover:opacity-90"
+                          style={{
+                            borderColor: 'var(--alert-border)',
+                            color: 'var(--alert-ink)',
+                          }}
+                        >
+                          {useTrikeDetour
+                            ? isTaglish
+                              ? 'Balik sa Main Road'
+                              : 'Show Main Highway'
+                            : isTaglish
+                              ? `Trike Detour (~${trikeDetour.distanceKm} km)`
+                              : `Trike Side-Road (~${trikeDetour.distanceKm} km)`}
+                        </button>
                       )}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={onOpenJeepneyRoutes}
-                      className="mt-1 inline-flex min-h-[32px] items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-bold transition"
-                      style={{
-                        background: 'var(--accent-primary)',
-                        color: 'var(--accent-primary-ink)',
-                      }}
-                    >
-                      <Bus className="h-3.5 w-3.5 shrink-0" />
-                      <span>
-                        {isTaglish ? 'Tingnan ang Multicab / Jeep Route' : 'See Multicab / Jeepney Route'}
-                      </span>
-                      <ArrowRight className="h-3 w-3 shrink-0" />
-                    </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -607,7 +669,8 @@ export function FareCalculatorView({
           dropoff={dropoff}
           activePinMode={activePinMode}
           routeCoordinates={routeCoordinates}
-          restrictedSegments={highwayAdvisory?.restrictedSegments ?? []}
+          restrictedSegments={activeHighwayAdvisory?.restrictedSegments ?? []}
+          showingDetour={useTrikeDetour}
           routeSource={routeSource}
           fuelConfig={fuelConfig}
           selectedBracketId={selectedBracketId}
@@ -864,14 +927,23 @@ export function FareCalculatorView({
                 <button
                   type="button"
                   onClick={onOpenJeepneyRoutes}
-                  className="flex min-h-[32px] w-full items-center justify-between gap-2 rounded-xl border border-[var(--accent-primary)]/30 bg-[var(--bg-subtle)] px-2.5 py-1 text-left text-[11px] font-bold text-[var(--ink-primary)]"
+                  className="flex min-h-[32px] w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-1 text-left text-[11px] font-bold"
+                  style={{
+                    background: 'var(--alert-bg)',
+                    borderColor: 'var(--alert-border)',
+                    color: 'var(--alert-ink)',
+                  }}
                 >
                   <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">
-                      {isTaglish
-                        ? 'National Hwy · Mas ok ang Multicab/Jeep'
-                        : 'National Hwy · Jeep / Multicab advised'}
+                      {useTrikeDetour
+                        ? isTaglish
+                          ? 'Side-road detour · Tingnan ang Jeep/Cab'
+                          : 'Side-road detour · Or take Jeep/Cab'
+                        : isTaglish
+                          ? 'National Hwy · Mas ok ang Multicab/Jeep'
+                          : 'National Hwy · Jeep / Multicab advised'}
                     </span>
                   </span>
                   <span className="inline-flex shrink-0 items-center gap-0.5 underline">
@@ -1111,6 +1183,7 @@ export function FareCalculatorView({
         passengers={passengers}
         routeSource={routeSource}
         highwayAdvisory={highwayAdvisory}
+        isSideRoadDetour={useTrikeDetour}
         language={language}
       />
     </div>

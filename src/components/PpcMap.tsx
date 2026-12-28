@@ -34,6 +34,7 @@ interface PpcMapProps {
   activePinMode: 'pickup' | 'dropoff';
   routeCoordinates: [number, number][];
   restrictedSegments?: [number, number][][];
+  showingDetour?: boolean;
   routeSource: 'osrm' | 'offline-estimate' | null;
   fuelConfig: FuelConfig;
   selectedBracketId: GasBracketId;
@@ -86,6 +87,7 @@ export function PpcMap({
   activePinMode,
   routeCoordinates,
   restrictedSegments = [],
+  showingDetour = false,
   routeSource,
   fuelConfig,
   selectedBracketId,
@@ -242,10 +244,10 @@ export function PpcMap({
           .filter((seg) => seg.length >= 2)
           .map((seg) =>
             L.polyline(seg, {
-              color: '#FFFFFF',
-              weight: 2.5,
-              opacity: 0.95,
-              dashArray: '6 8',
+              color: '#EF4444',
+              weight: 3,
+              opacity: 0.92,
+              dashArray: '7 7',
               lineJoin: 'round',
               lineCap: 'round',
             }).addTo(map)
@@ -540,18 +542,36 @@ export function PpcMap({
         </div>
       )}
 
-      {routeSource === 'osrm' && restrictedSegments.length > 0 && !mobileSheetExpanded && (
+      {routeSource === 'osrm' && (restrictedSegments.length > 0 || showingDetour) && !mobileSheetExpanded && (
         <div
           className={`pointer-events-none absolute left-3 z-[400] lg:bottom-3 lg:left-[440px] ${
             hasFareResult ? 'bottom-[276px]' : 'bottom-[234px]'
           }`}
         >
-          <span className="glass-chrome inline-flex items-center gap-2 rounded-[var(--radius-pill)] px-3 py-1 text-[11px] font-semibold text-[var(--ink-primary)]">
-            <span className="inline-flex h-2 w-6 items-center overflow-hidden rounded-full bg-[#111111] px-0.5">
-              <span className="h-[2px] w-full border-t-2 border-dashed border-white" />
+          {showingDetour ? (
+            <span
+              className="glass-chrome inline-flex items-center gap-2 rounded-[var(--radius-pill)] border px-3 py-1 text-[11px] font-bold"
+              style={{
+                borderColor: 'var(--alert-border)',
+                color: 'var(--alert-ink)',
+              }}
+            >
+              <span>Likely side-road trike detour (est.)</span>
             </span>
-            <span>National Hwy · Jeep / Multicab</span>
-          </span>
+          ) : (
+            <span
+              className="glass-chrome inline-flex items-center gap-2 rounded-[var(--radius-pill)] border px-3 py-1 text-[11px] font-bold"
+              style={{
+                borderColor: 'var(--alert-border)',
+                color: 'var(--alert-ink)',
+              }}
+            >
+              <span className="inline-flex h-2 w-6 items-center overflow-hidden rounded-full bg-[#111111] px-0.5">
+                <span className="h-[2px] w-full border-t-2 border-dashed border-red-500" />
+              </span>
+              <span>National Hwy · Jeep / Multicab</span>
+            </span>
+          )}
         </div>
       )}
     </div>

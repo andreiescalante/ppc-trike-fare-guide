@@ -90,6 +90,7 @@ export function App() {
   const [activePinMode, setActivePinMode] = useState<'pickup' | 'dropoff'>('pickup');
 
   const [routeResult, setRouteResult] = useState<RouteResult | null>(null);
+  const [useTrikeDetour, setUseTrikeDetour] = useState(false);
   const [isRouting, setIsRouting] = useState(false);
   const [riderCategory, setRiderCategory] = useState<RiderCategory>('regular');
   const [tripType, setTripType] = useState<TripType>('shared');
@@ -200,16 +201,31 @@ export function App() {
     return () => controller.abort();
   }, [pickup, dropoff]);
 
+  const activeDetour =
+    useTrikeDetour && routeResult?.trikeDetour ? routeResult.trikeDetour : null;
+  const activeDistanceKm = activeDetour
+    ? activeDetour.distanceKm
+    : (routeResult?.distanceKm ?? null);
+  const activeDurationMin = activeDetour
+    ? activeDetour.durationMin
+    : (routeResult?.durationMin ?? null);
+  const activeCoordinates = activeDetour
+    ? activeDetour.coordinates
+    : (routeResult?.coordinates ?? []);
+  const activeHighwayAdvisory = activeDetour
+    ? activeDetour.highwayAdvisory
+    : (routeResult?.highwayAdvisory ?? null);
+
   const fareResult = useMemo(() => {
-    if (!routeResult) return null;
+    if (activeDistanceKm === null) return null;
     return calculateOrdinance1185Fare({
-      distanceKm: routeResult.distanceKm,
+      distanceKm: activeDistanceKm,
       bracketId: selectedBracketId,
       riderCategory,
       tripType,
       passengers,
     });
-  }, [routeResult, selectedBracketId, riderCategory, tripType, passengers]);
+  }, [activeDistanceKm, selectedBracketId, riderCategory, tripType, passengers]);
 
   const handleSchemeChange = (next: ResolvedScheme) => {
     setScheme(setColorScheme(next));
@@ -224,6 +240,7 @@ export function App() {
   };
 
   const handleSelectLandmark = (kind: 'pickup' | 'dropoff', lm: Landmark | null) => {
+    setUseTrikeDetour(false);
     if (!lm) {
       if (kind === 'pickup') setPickup(null);
       else setDropoff(null);
@@ -239,6 +256,7 @@ export function App() {
   };
 
   const handleSelectPlace = (kind: 'pickup' | 'dropoff', place: PlaceSearchResult) => {
+    setUseTrikeDetour(false);
     const initialPt: SelectedPoint = {
       lat: place.lat,
       lng: place.lng,
@@ -281,6 +299,7 @@ export function App() {
   const handleClearRoute = () => {
     setPickup(null);
     setDropoff(null);
+    setUseTrikeDetour(false);
     setActivePinMode('pickup');
   };
 
@@ -308,6 +327,7 @@ export function App() {
   };
 
   const handleMapSelectPoint = (pt: LatLngPoint) => {
+    setUseTrikeDetour(false);
     const targetKind = activePinMode;
     const { label: initialLabel, isExactLandmark } = getImmediateFriendlyLabel(pt);
 
@@ -364,9 +384,14 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
-  const handleOpenRouteInCalculator = (origin: Landmark, destination: Landmark) => {
+  const handleOpenRouteInCalculator = (
+    origin: Landmark,
+    destination: Landmark,
+    preferDetour = false
+  ) => {
     setPickup({ lat: origin.lat, lng: origin.lng, label: origin.name });
     setDropoff({ lat: destination.lat, lng: destination.lng, label: destination.name });
+    setUseTrikeDetour(preferDetour);
     setActivePinMode('dropoff');
     handleTabChange('fare');
   };
@@ -516,10 +541,13 @@ export function App() {
             pickup={pickup}
             dropoff={dropoff}
             activePinMode={activePinMode}
-            routeCoordinates={routeResult?.coordinates ?? []}
+            routeCoordinates={activeCoordinates}
             highwayAdvisory={routeResult?.highwayAdvisory ?? null}
+            activeHighwayAdvisory={activeHighwayAdvisory}
+            trikeDetour={routeResult?.trikeDetour ?? null}
+            useTrikeDetour={Boolean(activeDetour)}
             routeSource={routeResult?.source ?? null}
-            durationMin={routeResult?.durationMin ?? null}
+            durationMin={activeDurationMin}
             isRouting={isRouting}
             fareResult={fareResult}
             riderCategory={riderCategory}
@@ -528,6 +556,7 @@ export function App() {
             selectedBracketId={selectedBracketId}
             fuelConfig={fuelConfig}
             language={language}
+            onToggleTrikeDetour={() => setUseTrikeDetour((v) => !v)}
             onSelectLandmark={handleSelectLandmark}
             onSelectPlace={handleSelectPlace}
             onSwapRoute={handleSwapRoute}

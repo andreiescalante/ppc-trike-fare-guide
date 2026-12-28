@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowRight,
   ArrowUpDown,
   Bus,
   Compass,
+  Footprints,
   MapPin,
   Navigation,
   Search,
+  Signpost,
 } from 'lucide-react';
 import type { GasBracketId } from '../data/ordinance1185';
 import { haversineDistanceKm } from '../data/ppcBounds';
@@ -14,7 +17,7 @@ import {
   findLandmarkById,
   type Landmark,
 } from '../data/ppcTransitGraph';
-import { planPpcCommute } from '../lib/commuteRouter';
+import { planPpcCommute, type CommuteLeg } from '../lib/commuteRouter';
 import {
   calculateOrdinance1185Fare,
   formatPhp,
@@ -32,7 +35,11 @@ interface RoutesAndCommuteViewProps {
   initialDestinationId?: string;
   onLanguageChange: (lang: AppLanguage) => void;
   onRiderCategoryChange: (cat: RiderCategory) => void;
-  onOpenRouteInCalculator: (origin: Landmark, destination: Landmark) => void;
+  onOpenRouteInCalculator: (
+    origin: Landmark,
+    destination: Landmark,
+    preferDetour?: boolean
+  ) => void;
 }
 
 type RouteCategory = 'all' | 'libis' | 'downtown' | 'airport' | 'malls' | 'suburban';
@@ -69,6 +76,12 @@ const FILTER_CHIPS: readonly { id: RouteCategory; label: string }[] = [
   { id: 'malls', label: 'Malls & Schools' },
   { id: 'suburban', label: 'Suburban' },
 ] as const;
+
+function LegModeIcon({ mode }: { mode: CommuteLeg['mode'] }) {
+  if (mode === 'walk') return <Footprints className="h-3.5 w-3.5 shrink-0" />;
+  if (mode === 'trike') return <Navigation className="h-3.5 w-3.5 shrink-0" />;
+  return <Bus className="h-3.5 w-3.5 shrink-0" />;
+}
 
 export function RoutesAndCommuteView({
   bracketId,
@@ -147,7 +160,7 @@ export function RoutesAndCommuteView({
 
   return (
     <div className="mx-auto max-w-[1160px] space-y-5 px-3.5 pt-3.5 pb-24 sm:px-4 lg:pb-12">
-      {/* Top 2-Column Split: Paano Pumunta / How to Get There Picker + Visual Journey Timeline */}
+      {/* Top 2-Column Split: Paano Pumunta / How to Get There Picker + Visual Journey Cards */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
         <div className="surface-card space-y-3.5 lg:col-span-4">
           <div className="flex items-start justify-between gap-2">
@@ -295,7 +308,7 @@ export function RoutesAndCommuteView({
             <button
               type="button"
               onClick={() =>
-                onOpenRouteInCalculator(commuteResult.origin, commuteResult.destination)
+                onOpenRouteInCalculator(commuteResult.origin, commuteResult.destination, false)
               }
               className="tap-target flex w-full items-center justify-center gap-2 rounded-[var(--radius-inner)] text-xs font-semibold transition"
               style={{
@@ -339,11 +352,20 @@ export function RoutesAndCommuteView({
           ) : (
             commuteResult.plans.map((plan) => {
               const totalKm = plan.legs.reduce((sum, l) => sum + (l.distanceKm ?? 0), 0);
-              const isMultimodal = plan.legs.length >= 2;
+              const transitLegs = plan.legs.filter((l) => l.mode !== 'walk');
+              const desktopLegs = transitLegs.length > 0 ? transitLegs : plan.legs;
+              const originShort = formatLandmarkLabel(commuteResult.origin)
+                .split(' /')[0]
+                .split(' (')[0];
+              const destShort = formatLandmarkLabel(commuteResult.destination)
+                .split(' /')[0]
+                .split(' (')[0];
+
               return (
-                <article key={plan.id} className="surface-card space-y-3.5">
+                <article key={plan.id} className="surface-card space-y-3.5 overflow-hidden">
+                  {/* Card Header */}
                   <div className="flex items-start justify-between gap-3">
-                    <div className="space-y-1">
+                    <div className="min-w-0 space-y-1">
                       <span
                         className="badge-pill inline-block px-2.5 py-0.5 text-[10px]"
                         style={
@@ -364,7 +386,9 @@ export function RoutesAndCommuteView({
                       <h3 className="text-base font-extrabold tracking-tight text-[var(--ink-primary)]">
                         {plan.label}
                       </h3>
-                      <p className="text-xs text-[var(--ink-secondary)]">{plan.summaryText}</p>
+                      <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
+                        {plan.summaryText}
+                      </p>
                     </div>
 
                     <div className="shrink-0 text-right">
@@ -374,17 +398,126 @@ export function RoutesAndCommuteView({
                       <span className="mt-0.5 inline-block whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-primary)]">
                         ~{plan.estimatedMinutes} min
                       </span>
-                      <div className="matrix-num mt-0.5 text-[11px] text-[var(--ink-secondary)]">
-                        {totalKm.toFixed(1)} km total
-                      </div>
+                      {totalKm > 0 && (
+                        <div className="matrix-num mt-0.5 text-[11px] text-[var(--ink-secondary)]">
+                          {totalKm.toFixed(1)} km total
+                        </div>
+                      )}
                     </div>
                   </div>
 
-                  {/* Horizontal Visual Transit Timeline (Monochrome) */}
-                  <div className="overflow-x-auto thin-scroll pt-1 pb-1">
-                    <div className="flex min-w-[340px] items-start justify-between gap-2">
+                  {/* Prominent Route Signboard Callout (So Commuters Don't Board the Wrong Cab) */}
+                  {plan.signboardToLookFor && (
+                    <div className="rounded-[var(--radius-inner)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3">
+                      <div className="flex items-start gap-2">
+                        <Signpost className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ink-primary)]" />
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
+                              {isTaglish ? 'Hanapin sa Signboard:' : 'Look for Signboard:'}
+                            </span>
+                            <span
+                              className="rounded-md px-2 py-0.5 text-xs font-extrabold tracking-tight"
+                              style={{
+                                background: 'var(--accent-primary)',
+                                color: 'var(--accent-primary-ink)',
+                              }}
+                            >
+                              {plan.signboardToLookFor}
+                            </span>
+                          </div>
+                          {plan.signboardWarning && (
+                            <p className="text-[11px] leading-snug text-[var(--ink-secondary)]">
+                              {plan.signboardWarning}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Subtle Red-Tinted National Highway Disclaimer for Direct Tricycle */}
+                  {plan.highwayDisclaimer && (
+                    <div
+                      role="note"
+                      className="flex items-start gap-2 rounded-[var(--radius-inner)] border p-3 text-xs leading-snug"
+                      style={{
+                        background: 'var(--alert-bg)',
+                        borderColor: 'var(--alert-border)',
+                        color: 'var(--alert-ink)',
+                      }}
+                    >
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                      <span>{plan.highwayDisclaimer}</span>
+                    </div>
+                  )}
+
+                  {/* MOBILE VERTICAL TRANSIT STEPPER (< 640px) — Zero Horizontal Swiping! */}
+                  <ol className="space-y-0 sm:hidden" aria-label="Trip steps">
+                    {/* Origin A */}
+                    <li className="flex items-start gap-2.5 pb-2.5">
+                      <div className="flex flex-col items-center self-stretch">
+                        <span
+                          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold"
+                          style={{
+                            background: 'var(--accent-primary)',
+                            color: 'var(--accent-primary-ink)',
+                          }}
+                        >
+                          A
+                        </span>
+                        <span className="mt-1 w-0.5 flex-1 bg-[var(--border-hairline)]" />
+                      </div>
+                      <div className="min-w-0 flex-1 pt-0.5">
+                        <div className="text-xs font-extrabold text-[var(--ink-primary)]">
+                          {formatLandmarkLabel(commuteResult.origin)}
+                        </div>
+                      </div>
+                    </li>
+
+                    {/* Legs */}
+                    {plan.legs.map((leg, idx) => (
+                      <li key={idx} className="flex items-start gap-2.5 pb-2.5">
+                        <div className="flex flex-col items-center self-stretch">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]">
+                            <LegModeIcon mode={leg.mode} />
+                          </span>
+                          <span className="mt-1 w-0.5 flex-1 border-l border-dashed border-[var(--border-hairline)]" />
+                        </div>
+                        <div className="min-w-0 flex-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/60 px-3 py-2">
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="text-xs font-bold leading-snug text-[var(--ink-primary)]">
+                              {leg.title}
+                            </span>
+                            <span className="matrix-num shrink-0 text-xs font-extrabold text-[var(--ink-primary)]">
+                              {leg.farePhp > 0 ? formatPhp(leg.farePhp) : isTaglish ? 'Lakad' : 'Walk'}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-[11px] leading-snug text-[var(--ink-secondary)]">
+                            {leg.detail}
+                          </p>
+                        </div>
+                      </li>
+                    ))}
+
+                    {/* Destination B */}
+                    <li className="flex items-start gap-2.5">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-[var(--accent-primary)] bg-[var(--bg-elevated)] text-[11px] font-bold text-[var(--ink-primary)]">
+                        B
+                      </span>
+                      <div className="min-w-0 flex-1 pt-0.5">
+                        <div className="text-xs font-extrabold text-[var(--ink-primary)]">
+                          {formatLandmarkLabel(commuteResult.destination)}
+                        </div>
+                      </div>
+                    </li>
+                  </ol>
+
+                  {/* DESKTOP HORIZONTAL TRANSIT TIMELINE (>= 640px) */}
+                  <div className="hidden pt-1 pb-1 sm:block">
+                    <div className="flex items-start justify-between gap-3">
                       {/* Node A */}
-                      <div className="flex w-20 shrink-0 flex-col items-start gap-1">
+                      <div className="flex w-24 shrink-0 flex-col items-start gap-1">
                         <span
                           className="flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold"
                           style={{
@@ -395,91 +528,103 @@ export function RoutesAndCommuteView({
                           A
                         </span>
                         <span className="line-clamp-2 text-[11px] leading-tight font-bold text-[var(--ink-primary)]">
-                          {formatLandmarkLabel(commuteResult.origin).split(' /')[0].split(' (')[0]}
+                          {originShort}
                         </span>
                       </div>
 
-                      {/* Leg 1 Connector */}
-                      <div className="flex min-w-0 flex-1 flex-col items-center pt-1">
-                        <div className="mb-1 flex max-w-full items-center gap-1 text-[11px] font-semibold text-[var(--ink-secondary)]">
-                          {plan.legs[0].mode === 'trike' ? (
-                            <Navigation className="h-3.5 w-3.5 shrink-0 text-[var(--ink-primary)]" />
-                          ) : (
-                            <Bus className="h-3.5 w-3.5 shrink-0 text-[var(--ink-primary)]" />
-                          )}
-                          <span className="truncate">{plan.legs[0].title}</span>
-                        </div>
-                        <div
-                          className="h-1 w-full rounded-full"
-                          style={{ background: 'var(--accent-primary)' }}
-                        />
-                        <span className="matrix-num mt-1 text-[11px] text-[var(--ink-secondary)]">
-                          {formatPhp(plan.legs[0].farePhp)}
-                        </span>
-                      </div>
-
-                      {/* Transfer Node + Leg 2 Connector */}
-                      {isMultimodal && (
-                        <>
-                          <div className="flex w-20 shrink-0 flex-col items-center gap-1 text-center">
-                            <span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-[var(--accent-primary)] bg-[var(--bg-elevated)]">
-                              <span
-                                className="h-2 w-2 rounded-full"
-                                style={{ background: 'var(--accent-primary)' }}
-                              />
-                            </span>
-                            <span className="text-[11px] leading-tight font-bold text-[var(--ink-primary)]">
-                              {isTaglish ? 'Lipat' : 'Transfer'}
-                            </span>
-                          </div>
-
+                      {/* Legs on Horizontal Timeline */}
+                      {desktopLegs.map((leg, i) => (
+                        <div key={i} className="flex min-w-0 flex-1 items-start gap-3">
                           <div className="flex min-w-0 flex-1 flex-col items-center pt-1">
                             <div className="mb-1 flex max-w-full items-center gap-1 text-[11px] font-semibold text-[var(--ink-secondary)]">
-                              <Navigation className="h-3.5 w-3.5 shrink-0 text-[var(--ink-secondary)]" />
-                              <span className="truncate">{plan.legs[1].title}</span>
+                              <LegModeIcon mode={leg.mode} />
+                              <span className="truncate">{leg.title}</span>
                             </div>
-                            <div className="h-1 w-full rounded-full border-t-2 border-dashed border-[var(--ink-secondary)]" />
+                            <div
+                              className={
+                                leg.mode === 'trike' && desktopLegs.length > 1
+                                  ? 'h-1 w-full rounded-full border-t-2 border-dashed border-[var(--ink-secondary)]'
+                                  : 'h-1 w-full rounded-full'
+                              }
+                              style={
+                                leg.mode === 'trike' && desktopLegs.length > 1
+                                  ? undefined
+                                  : { background: 'var(--accent-primary)' }
+                              }
+                            />
                             <span className="matrix-num mt-1 text-[11px] text-[var(--ink-secondary)]">
-                              {formatPhp(plan.legs[1].farePhp)}
+                              {formatPhp(leg.farePhp)}
                             </span>
                           </div>
-                        </>
-                      )}
+
+                          {i < desktopLegs.length - 1 && (
+                            <div className="flex w-16 shrink-0 flex-col items-center gap-1 text-center">
+                              <span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-[var(--accent-primary)] bg-[var(--bg-elevated)]">
+                                <span
+                                  className="h-2 w-2 rounded-full"
+                                  style={{ background: 'var(--accent-primary)' }}
+                                />
+                              </span>
+                              <span className="text-[11px] leading-tight font-bold text-[var(--ink-primary)]">
+                                {isTaglish ? 'Lipat' : 'Transfer'}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      ))}
 
                       {/* Node B */}
-                      <div className="flex w-20 shrink-0 flex-col items-end gap-1 text-right">
+                      <div className="flex w-24 shrink-0 flex-col items-end gap-1 text-right">
                         <span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-[var(--accent-primary)] bg-[var(--bg-elevated)] text-[11px] font-bold text-[var(--ink-primary)]">
                           B
                         </span>
                         <span className="line-clamp-2 text-[11px] leading-tight font-bold text-[var(--ink-primary)]">
-                          {formatLandmarkLabel(commuteResult.destination)
-                            .split(' /')[0]
-                            .split(' (')[0]}
+                          {destShort}
                         </span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Footer */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-2.5">
-                    <div className="space-y-0.5 text-xs text-[var(--ink-secondary)]">
-                      {plan.legs.map((leg, i) => (
-                        <div key={i}>{leg.detail}</div>
-                      ))}
+                  {/* Pick-up / Drop-off Main-Road Access Notes + Action Footer */}
+                  <div className="flex flex-col gap-3 border-t border-[var(--border-hairline)] pt-3 sm:flex-row sm:items-end sm:justify-between">
+                    <div className="space-y-1 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                      {plan.pickupAccessTip && (
+                        <div className="text-[var(--ink-primary)]">{plan.pickupAccessTip}</div>
+                      )}
+                      {plan.dropoffAccessTip && (
+                        <div className="text-[var(--ink-primary)]">{plan.dropoffAccessTip}</div>
+                      )}
+                      {/* Desktop step details (mobile already shows them inline per step) */}
+                      <div className="hidden space-y-0.5 sm:block">
+                        {plan.legs.map((leg, i) => (
+                          <div key={i}>{leg.detail}</div>
+                        ))}
+                      </div>
                     </div>
+
                     <button
                       type="button"
                       onClick={() =>
-                        onOpenRouteInCalculator(commuteResult.origin, commuteResult.destination)
+                        onOpenRouteInCalculator(
+                          commuteResult.origin,
+                          commuteResult.destination,
+                          Boolean(plan.preferDetourOnMap)
+                        )
                       }
-                      className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition"
+                      className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold transition"
                       style={{
                         background: 'var(--accent-primary)',
                         color: 'var(--accent-primary-ink)',
                       }}
                     >
                       <MapPin className="h-3.5 w-3.5" />
-                      {isTaglish ? 'Buksan sa mapa' : 'Open on map'}
+                      {plan.preferDetourOnMap
+                        ? isTaglish
+                          ? 'Tingnan ang side-road detour'
+                          : 'View side-road detour'
+                        : isTaglish
+                          ? 'Buksan sa mapa'
+                          : 'Open on map'}
                     </button>
                   </div>
                 </article>
