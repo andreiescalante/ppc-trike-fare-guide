@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import {
   ArrowUpDown,
+  ArrowUpRight,
   CarFront,
   Check,
   ChevronDown,
@@ -28,7 +29,10 @@ import {
   type RiderCategory,
   type TripType,
 } from '../lib/fareCalculator';
+import type { PlaceSearchResult } from '../lib/geocodingService';
+import type { AppLanguage } from '../lib/theme';
 import { FareBreakdownDialog } from './FareBreakdownDialog';
+import { PlaceSearchInput } from './PlaceSearchInput';
 import { PpcMap, type SelectedPoint } from './PpcMap';
 import { ProjectCredits } from './ProjectCredits';
 
@@ -46,7 +50,9 @@ interface FareCalculatorViewProps {
   passengers: number;
   selectedBracketId: GasBracketId;
   fuelConfig: FuelConfig;
+  language: AppLanguage;
   onSelectLandmark: (kind: 'pickup' | 'dropoff', lm: Landmark | null) => void;
+  onSelectPlace: (kind: 'pickup' | 'dropoff', place: PlaceSearchResult) => void;
   onSwapRoute: () => void;
   onClearRoute: () => void;
   onClearPoint: (kind: 'pickup' | 'dropoff') => void;
@@ -85,7 +91,9 @@ export function FareCalculatorView({
   passengers,
   selectedBracketId,
   fuelConfig,
+  language,
   onSelectLandmark,
+  onSelectPlace,
   onSwapRoute,
   onClearRoute,
   onClearPoint,
@@ -100,18 +108,18 @@ export function FareCalculatorView({
   onBracketChange,
   onOpenTariff,
 }: FareCalculatorViewProps) {
+  const isTaglish = language === 'taglish';
+
   const [breakdownOpen, setBreakdownOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [swapSpin, setSwapSpin] = useState(false);
   const [mobileSheetExpanded, setMobileSheetExpanded] = useState(false);
-  const touchStartYRef = useRef<number | null>(null);
 
-  const selectedOriginId = !pickup
-    ? ''
-    : (PPC_LANDMARKS.find((l) => l.name === pickup.label)?.id ?? '__custom__');
-  const selectedDestId = !dropoff
-    ? ''
-    : (PPC_LANDMARKS.find((l) => l.name === dropoff.label)?.id ?? '__custom__');
+  // Smooth swipe / drag state for mobile bottom sheet (supports both touch & mouse pointer drag)
+  const [dragOffsetY, setDragOffsetY] = useState(0);
+  const dragStartYRef = useRef<number | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const contentTouchStartYRef = useRef<number | null>(null);
 
   const quickLandmarks = QUICK_LANDMARK_IDS.map((id) =>
     PPC_LANDMARKS.find((l) => l.id === id)
@@ -119,6 +127,12 @@ export function FareCalculatorView({
 
   const isCustomBracket = selectedBracketId !== fuelConfig.activeBracketId;
   const hasAnyPoint = Boolean(pickup || dropoff);
+
+  const sharedLabel = isTaglish ? 'Shared (Pasakay)' : 'Shared Ride';
+  const specialLabel = isTaglish ? 'Special / Pakyaw' : 'Private / Chartered Ride';
+  const specialSubLabel = isTaglish
+    ? 'Arkila ng buong trike · Magtanong muna bago sumakay'
+    : 'Private tricycle charter · Agree on fare before boarding';
 
   const handleSwap = () => {
     if (!pickup && !dropoff) return;
@@ -136,7 +150,7 @@ export function FareCalculatorView({
     const totalText =
       tripType === 'shared'
         ? formatPhp(fareResult.totalSharedPhp)
-        : `₱${fareResult.specialEstimateMinPhp}–₱${fareResult.specialEstimateMaxPhp} (Special est.)`;
+        : `₱${fareResult.specialEstimateMinPhp}–₱${fareResult.specialEstimateMaxPhp} (${isTaglish ? 'Special est.' : 'Private charter est.'})`;
     const summary = `ppc trike. (${ORDINANCE_1185.title})\nPick-up: ${pickup.label}\nDrop-off: ${dropoff.label}\nDistance: ${fareResult.rawDistanceKm.toFixed(2)} km (billed ${fareResult.billableKm} km)\nGas Bracket: ${fareResult.bracket.label}\nEstimated Fare: ${totalText}`;
 
     try {
@@ -148,17 +162,55 @@ export function FareCalculatorView({
     }
   };
 
-  const handleHandleTouchStart = (e: React.TouchEvent) => {
-    touchStartYRef.current = e.touches[0]?.clientY ?? null;
+  // Pointer-based swipe on drag handle / header bar (works on mobile touch & desktop drag)
+  const handleHeaderPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('[data-no-drag="true"]')) return;
+    dragStartYRef.current = e.clientY;
+    setDragOffsetY(0);
+    e.currentTarget.setPointerCapture(e.pointerId);
   };
 
-  const handleHandleTouchEnd = (e: React.TouchEvent) => {
-    if (touchStartYRef.current === null) return;
-    const endY = e.changedTouches[0]?.clientY ?? touchStartYRef.current;
-    const delta = endY - touchStartYRef.current;
-    touchStartYRef.current = null;
-    if (delta < -28) setMobileSheetExpanded(true);
-    else if (delta > 28) setMobileSheetExpanded(false);
+  const handleHeaderPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (dragStartYRef.current === null) return;
+    const delta = e.clientY - dragStartYRef.current;
+    // Clamp live visual feedback gently
+    const clamped = Math.max(-72, Math.min(72, delta));
+    setDragOffsetY(clamped);
+  };
+
+  const handleHeaderPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (dragStartYRef.current === null) return;
+    const delta = e.clientY - dragStartYRef.current;
+    dragStartYRef.current = null;
+    setDragOffsetY(0);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    if (delta < -26) {
+      setMobileSheetExpanded(true);
+    } else if (delta > 26) {
+      setMobileSheetExpanded(false);
+    }
+  };
+
+  // Also allow swiping up/down from the sheet body when at scroll top (or collapsed)
+  const handleContentTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('input, select, button')) return;
+    contentTouchStartYRef.current = e.touches[0]?.clientY ?? null;
+  };
+
+  const handleContentTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (contentTouchStartYRef.current === null) return;
+    const endY = e.changedTouches[0]?.clientY ?? contentTouchStartYRef.current;
+    const delta = endY - contentTouchStartYRef.current;
+    contentTouchStartYRef.current = null;
+
+    const atTop = (scrollContainerRef.current?.scrollTop ?? 0) <= 2;
+    if (!mobileSheetExpanded && delta < -32) {
+      setMobileSheetExpanded(true);
+    } else if (mobileSheetExpanded && atTop && delta > 36) {
+      setMobileSheetExpanded(false);
+    }
   };
 
   /** Reusable calculator internals rendered cleanly in both Mobile Expanded Sheet & Desktop Card */
@@ -253,21 +305,24 @@ export function FareCalculatorView({
       <div className="space-y-2" aria-live="polite">
         {isRouting ? (
           <div className="rounded-[var(--radius-inner)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] py-6 text-center text-xs font-semibold text-[var(--ink-secondary)]">
-            Calculating Puerto Princesa road route…
+            {isTaglish
+              ? 'Kinakalkula ang ruta sa Puerto Princesa…'
+              : 'Calculating Puerto Princesa road route…'}
           </div>
         ) : !fareResult ? (
           <div className="rounded-[14px] border border-dashed border-[var(--border-hairline)] bg-[var(--bg-subtle)]/60 px-4 py-5 text-center">
             <p className="text-xs font-bold text-[var(--ink-primary)]">
-              Choose a Pick-up and Drop-off
+              {isTaglish ? 'Pumili ng Sakayan at Babaan' : 'Choose a Pick-up and Drop-off'}
             </p>
             <p className="mt-1 text-[11px] text-[var(--ink-secondary)]">
-              Select from the dropdowns, tap a quick landmark below, or tap directly on the Puerto
-              Princesa map.
+              {isTaglish
+                ? 'Mag-type ng lugar sa itaas, pumili ng quick landmark sa ibaba, o mag-tap sa mapa.'
+                : 'Search any place above, tap a quick landmark below, or tap directly on the Puerto Princesa map.'}
             </p>
           </div>
         ) : (
           <>
-            {/* Card 1: Shared (Pasakay) */}
+            {/* Card 1: Shared Ride */}
             <button
               type="button"
               onClick={() => onTripTypeChange('shared')}
@@ -298,7 +353,7 @@ export function FareCalculatorView({
                   </span>
                   <div className="space-y-0.5">
                     <div className="text-sm font-bold text-[var(--ink-primary)]">
-                      Shared (Pasakay)
+                      {sharedLabel}
                     </div>
                     <div className="text-[11px] font-medium text-[var(--ink-secondary)]">
                       <span className="matrix-num text-[11px] text-[var(--ink-primary)]">
@@ -324,7 +379,7 @@ export function FareCalculatorView({
               </div>
             </button>
 
-            {/* Card 2: Special / Pakyaw */}
+            {/* Card 2: Private / Chartered Ride */}
             <button
               type="button"
               onClick={() => onTripTypeChange('special')}
@@ -349,10 +404,10 @@ export function FareCalculatorView({
                   </span>
                   <div>
                     <div className="text-sm font-bold text-[var(--ink-primary)]">
-                      Special / Pakyaw
+                      {specialLabel}
                     </div>
                     <div className="text-[11px] text-[var(--ink-secondary)]">
-                      Chartered ride · Negotiate before boarding
+                      {specialSubLabel}
                     </div>
                   </div>
                 </div>
@@ -369,36 +424,33 @@ export function FareCalculatorView({
         )}
       </div>
 
-      {/* Primary Actions */}
+      {/* Primary Actions — Clearly Clickable Modal Trigger + Copy Button */}
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
           disabled={!fareResult}
           onClick={() => setBreakdownOpen(true)}
-          className="tap-target inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-inner)] text-xs font-semibold transition disabled:opacity-35"
-          style={{
-            background: 'var(--accent-primary)',
-            color: 'var(--accent-primary-ink)',
-          }}
+          className="tap-target inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-inner)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 text-xs font-bold text-[var(--ink-primary)] shadow-xs transition hover:border-[var(--accent-primary)] hover:bg-[var(--bg-subtle)] active:scale-[0.98] disabled:opacity-35"
         >
-          <ReceiptText className="h-4 w-4" />
-          See breakdown
+          <ReceiptText className="h-3.5 w-3.5 shrink-0" />
+          <span>{isTaglish ? 'Detalye ng pasahe' : 'See breakdown'}</span>
+          <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[var(--ink-secondary)]" />
         </button>
         <button
           type="button"
           disabled={!fareResult}
           onClick={handleCopyQuote}
-          className="tap-target inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-inner)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-xs font-semibold text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] disabled:opacity-35"
+          className="tap-target inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-inner)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--ink-primary)] shadow-xs transition hover:border-[var(--accent-primary)] hover:bg-[var(--bg-subtle)] active:scale-[0.98] disabled:opacity-35"
         >
           {copied ? (
             <>
-              <Check className="h-4 w-4" />
-              Quote copied
+              <Check className="h-3.5 w-3.5 shrink-0" />
+              <span>{isTaglish ? 'Nakopya na' : 'Quote copied'}</span>
             </>
           ) : (
             <>
-              <Copy className="h-4 w-4" />
-              Copy fare quote
+              <Copy className="h-3.5 w-3.5 shrink-0" />
+              <span>{isTaglish ? 'Kopyahin' : 'Copy fare quote'}</span>
             </>
           )}
         </button>
@@ -492,7 +544,7 @@ export function FareCalculatorView({
         />
       </div>
 
-      {/* MOBILE BOOKING-APP BOTTOM SHEET (< 1024px) */}
+      {/* MOBILE SWIPEABLE BOOKING-APP BOTTOM SHEET (< 1024px) */}
       <section
         aria-label="Mobile Tricycle Fare Booking Sheet"
         className="booking-sheet-shadow fixed inset-x-0 z-[500] flex flex-col rounded-t-[24px] border-t border-[var(--border-hairline)] bg-[var(--bg-elevated)] lg:hidden"
@@ -500,17 +552,20 @@ export function FareCalculatorView({
           bottom: 'calc(61px + var(--safe-b))',
           maxHeight: mobileSheetExpanded
             ? 'calc(100dvh - 138px - var(--safe-b))'
-            : '292px',
-          transitionProperty: 'max-height',
+            : '296px',
+          transform: dragOffsetY ? `translateY(${dragOffsetY}px)` : undefined,
+          transitionProperty: dragOffsetY ? 'none' : 'max-height, transform',
           transitionDuration: '260ms',
           transitionTimingFunction: 'var(--ease-out)',
         }}
       >
-        {/* Drag Handle + Header Bar */}
+        {/* Swipeable Drag Handle + Header Bar (Touch & Pointer Drag) */}
         <div
-          onTouchStart={handleHandleTouchStart}
-          onTouchEnd={handleHandleTouchEnd}
-          className="shrink-0 px-4 pt-2.5 pb-2"
+          onPointerDown={handleHeaderPointerDown}
+          onPointerMove={handleHeaderPointerMove}
+          onPointerUp={handleHeaderPointerUp}
+          onPointerCancel={handleHeaderPointerUp}
+          className="shrink-0 cursor-grab touch-none px-4 pt-2.5 pb-2 select-none active:cursor-grabbing"
         >
           <button
             type="button"
@@ -519,14 +574,14 @@ export function FareCalculatorView({
             aria-label={mobileSheetExpanded ? 'Collapse fare calculator' : 'Expand fare options'}
             className="mx-auto mb-2 flex w-full flex-col items-center focus:outline-none"
           >
-            <span className="h-1 w-10 rounded-full bg-[var(--border-hairline)]" />
+            <span className="h-1.5 w-11 rounded-full bg-[var(--border-hairline)]" />
           </button>
 
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               {isRouting ? (
                 <div className="text-sm font-extrabold text-[var(--ink-primary)]">
-                  Calculating route…
+                  {isTaglish ? 'Kinakalkula ang ruta…' : 'Calculating route…'}
                 </div>
               ) : fareResult ? (
                 <div className="flex items-baseline gap-2">
@@ -536,16 +591,14 @@ export function FareCalculatorView({
                       : `₱${fareResult.specialEstimateMinPhp}–₱${fareResult.specialEstimateMaxPhp}`}
                   </span>
                   <span className="truncate text-[11px] font-semibold text-[var(--ink-secondary)]">
-                    {tripType === 'shared' ? 'Shared' : 'Special'} ·{' '}
+                    {tripType === 'shared' ? 'Shared' : isTaglish ? 'Special' : 'Charter'} ·{' '}
                     {fareResult.rawDistanceKm.toFixed(1)} km ({fareResult.billableKm} km billed)
                   </span>
                 </div>
               ) : (
-                <div className="flex items-baseline gap-2">
-                  <h2 className="text-[15px] font-extrabold tracking-tight text-[var(--ink-primary)]">
-                    Where are you headed?
-                  </h2>
-                </div>
+                <h2 className="text-[15px] font-extrabold tracking-tight text-[var(--ink-primary)]">
+                  {isTaglish ? 'Saan ka pupunta?' : 'Where are you headed?'}
+                </h2>
               )}
             </div>
 
@@ -553,6 +606,7 @@ export function FareCalculatorView({
               {hasAnyPoint && (
                 <button
                   type="button"
+                  data-no-drag="true"
                   onClick={onClearRoute}
                   className="rounded-lg px-2 py-1 text-[11px] font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                 >
@@ -561,6 +615,7 @@ export function FareCalculatorView({
               )}
               <button
                 type="button"
+                data-no-drag="true"
                 onClick={() => setMobileSheetExpanded((v) => !v)}
                 className="inline-flex min-h-[30px] items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 text-[11px] font-semibold text-[var(--ink-primary)]"
               >
@@ -580,15 +635,18 @@ export function FareCalculatorView({
           </div>
         </div>
 
-        {/* Scrollable Sheet Content */}
+        {/* Scrollable Sheet Content (also swipeable when collapsed or scrolled to top) */}
         <div
+          ref={scrollContainerRef}
+          onTouchStart={handleContentTouchStart}
+          onTouchEnd={handleContentTouchEnd}
           className={`thin-scroll flex-1 space-y-3 px-4 pb-3.5 ${
-            mobileSheetExpanded ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden'
+            mobileSheetExpanded ? 'overflow-y-auto overscroll-contain' : 'overflow-visible'
           }`}
         >
-          {/* Booking-Style Connected Pick-up & Drop-off Input Box */}
+          {/* Booking-Style Connected Searchable Pick-up & Drop-off Box */}
           <div className="relative rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/65 p-2.5">
-            <div className="flex items-stretch gap-2.5">
+            <div className="flex items-stretch gap-2">
               {/* Vertical A -> B Track Indicator */}
               <div className="flex flex-col items-center py-3" aria-hidden="true">
                 <span
@@ -627,28 +685,21 @@ export function FareCalculatorView({
                 </span>
               </div>
 
-              {/* Pick-up & Drop-off Selectors */}
-              <div className="min-w-0 flex-1 space-y-2 pr-8">
+              {/* Searchable Pick-up & Drop-off Inputs */}
+              <div className="min-w-0 flex-1 space-y-2 pr-9">
                 <div className="flex items-center gap-1">
-                  <select
-                    aria-label="Mobile Pick-up"
-                    value={selectedOriginId}
-                    onChange={(e) => {
-                      const found = PPC_LANDMARKS.find((l) => l.id === e.target.value) ?? null;
-                      onSelectLandmark('pickup', found);
-                    }}
-                    className="h-[42px] min-w-0 flex-1 truncate rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2 text-[13px] leading-tight font-semibold text-[var(--ink-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
-                  >
-                    <option value="">Pick-up point…</option>
-                    {selectedOriginId === '__custom__' && pickup && (
-                      <option value="__custom__">{pickup.label}</option>
-                    )}
-                    {PPC_LANDMARKS.map((lm) => (
-                      <option key={lm.id} value={lm.id}>
-                        {lm.name} ({lm.barangay})
-                      </option>
-                    ))}
-                  </select>
+                  <PlaceSearchInput
+                    ariaLabel="Mobile Pick-up"
+                    valueLabel={pickup?.label ?? ''}
+                    placeholder={
+                      isTaglish ? 'Maghanap ng sakayan…' : 'Search pick-up place…'
+                    }
+                    language={language}
+                    compact
+                    dropdownDirection={mobileSheetExpanded ? 'down' : 'up'}
+                    onSelectPlace={(p) => onSelectPlace('pickup', p)}
+                    onClear={() => onClearPoint('pickup')}
+                  />
                   {pickup && (
                     <>
                       <button
@@ -674,25 +725,18 @@ export function FareCalculatorView({
                 </div>
 
                 <div className="flex items-center gap-1">
-                  <select
-                    aria-label="Mobile Drop-off"
-                    value={selectedDestId}
-                    onChange={(e) => {
-                      const found = PPC_LANDMARKS.find((l) => l.id === e.target.value) ?? null;
-                      onSelectLandmark('dropoff', found);
-                    }}
-                    className="h-[42px] min-w-0 flex-1 truncate rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2 text-[13px] leading-tight font-semibold text-[var(--ink-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
-                  >
-                    <option value="">Drop-off point…</option>
-                    {selectedDestId === '__custom__' && dropoff && (
-                      <option value="__custom__">{dropoff.label}</option>
-                    )}
-                    {PPC_LANDMARKS.map((lm) => (
-                      <option key={lm.id} value={lm.id}>
-                        {lm.name} ({lm.barangay})
-                      </option>
-                    ))}
-                  </select>
+                  <PlaceSearchInput
+                    ariaLabel="Mobile Drop-off"
+                    valueLabel={dropoff?.label ?? ''}
+                    placeholder={
+                      isTaglish ? 'Maghanap ng babaan…' : 'Search drop-off place…'
+                    }
+                    language={language}
+                    compact
+                    dropdownDirection={mobileSheetExpanded ? 'down' : 'up'}
+                    onSelectPlace={(p) => onSelectPlace('dropoff', p)}
+                    onClear={() => onClearPoint('dropoff')}
+                  />
                   {dropoff && (
                     <>
                       <button
@@ -741,21 +785,19 @@ export function FareCalculatorView({
                   <button
                     type="button"
                     onClick={() => setBreakdownOpen(true)}
-                    className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl text-xs font-semibold"
-                    style={{
-                      background: 'var(--accent-primary)',
-                      color: 'var(--accent-primary-ink)',
-                    }}
+                    className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2.5 text-xs font-bold text-[var(--ink-primary)] shadow-xs transition hover:border-[var(--accent-primary)] active:scale-[0.98]"
                   >
-                    <ReceiptText className="h-3.5 w-3.5" />
-                    See breakdown
+                    <ReceiptText className="h-3.5 w-3.5 shrink-0" />
+                    <span>{isTaglish ? 'Detalye' : 'See breakdown'}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[var(--ink-secondary)]" />
                   </button>
                   <button
                     type="button"
                     onClick={() => setMobileSheetExpanded(true)}
-                    className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-xs font-semibold text-[var(--ink-primary)]"
+                    className="flex min-h-[42px] items-center justify-center gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 text-xs font-semibold text-[var(--ink-primary)] active:scale-[0.98]"
                   >
-                    Pax, Discount &amp; Special
+                    <span>Pax, Discount &amp; More</span>
+                    <ChevronUp className="h-3.5 w-3.5 shrink-0 text-[var(--ink-secondary)]" />
                   </button>
                 </div>
               ) : (
@@ -809,7 +851,9 @@ export function FareCalculatorView({
                 Fare Calculator
               </h2>
               <p className="text-xs text-[var(--ink-secondary)]">
-                Puerto Princesa City tricycle rates under Ord. 1185
+                {isTaglish
+                  ? 'Opisyal na pasahe sa tricycle sa Puerto Princesa (Ord. 1185)'
+                  : 'Puerto Princesa City tricycle rates under Ord. 1185'}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -834,12 +878,12 @@ export function FareCalculatorView({
             </div>
           </div>
 
-          {/* Pick-up & Drop-off Inputs */}
-          <div className="relative space-y-2.5">
+          {/* Searchable Pick-up & Drop-off Inputs with Dedicated Non-Overlapping Swap Row */}
+          <div className="space-y-2">
             <div>
               <div className="mb-1 flex items-center justify-between gap-2">
                 <label
-                  htmlFor="pickup-select"
+                  htmlFor="pickup-search"
                   className="flex items-center gap-2 text-xs font-semibold text-[var(--ink-secondary)]"
                 >
                   {pickup && (
@@ -853,7 +897,7 @@ export function FareCalculatorView({
                       A
                     </span>
                   )}
-                  <span>Pick-up</span>
+                  <span>{isTaglish ? 'Sakayan (Pick-up)' : 'Pick-up'}</span>
                 </label>
 
                 {pickup && (
@@ -880,46 +924,45 @@ export function FareCalculatorView({
                 )}
               </div>
 
-              <select
-                id="pickup-select"
-                aria-label="Pick-up"
-                value={selectedOriginId}
-                onChange={(e) => {
-                  const found = PPC_LANDMARKS.find((l) => l.id === e.target.value) ?? null;
-                  onSelectLandmark('pickup', found);
-                }}
-                className="ppc-select w-full rounded-[var(--radius-inner)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 text-[13px] font-semibold text-[var(--ink-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
-              >
-                <option value="">Select pick-up point…</option>
-                {selectedOriginId === '__custom__' && pickup && (
-                  <option value="__custom__">{pickup.label}</option>
-                )}
-                {PPC_LANDMARKS.map((lm) => (
-                  <option key={lm.id} value={lm.id}>
-                    {lm.name} ({lm.barangay})
-                  </option>
-                ))}
-              </select>
+              <PlaceSearchInput
+                id="pickup-search"
+                ariaLabel="Pick-up"
+                valueLabel={pickup?.label ?? ''}
+                placeholder={
+                  isTaglish
+                    ? 'Maghanap ng sakayan (hal. Robinsons, SM, Rizal Ave)…'
+                    : 'Search pick-up place (e.g. Airport, Robinsons, SM)…'
+                }
+                language={language}
+                onSelectPlace={(p) => onSelectPlace('pickup', p)}
+                onClear={() => onClearPoint('pickup')}
+              />
             </div>
 
-            <button
-              type="button"
-              onClick={handleSwap}
-              disabled={!hasAnyPoint}
-              aria-label="Swap pick-up and drop-off"
-              title="Swap pick-up and drop-off"
-              className="absolute top-[54px] right-2.5 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--ink-primary)] shadow-sm transition hover:border-[var(--accent-primary)] disabled:opacity-35"
-            >
-              <ArrowUpDown
-                className="h-3.5 w-3.5 transition-transform duration-200"
-                style={{ transform: swapSpin ? 'rotate(180deg)' : 'rotate(0deg)' }}
-              />
-            </button>
+            {/* Clean Centered Swap Divider — Never Overlaps Replace / Delete */}
+            <div className="flex items-center gap-2 py-0.5">
+              <div className="h-px flex-1 bg-[var(--border-hairline)]" />
+              <button
+                type="button"
+                onClick={handleSwap}
+                disabled={!hasAnyPoint}
+                aria-label="Swap pick-up and drop-off"
+                title="Swap pick-up and drop-off"
+                className="inline-flex h-7 items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 text-[11px] font-semibold text-[var(--ink-primary)] shadow-2xs transition hover:border-[var(--accent-primary)] disabled:opacity-35"
+              >
+                <ArrowUpDown
+                  className="h-3 w-3 transition-transform duration-200"
+                  style={{ transform: swapSpin ? 'rotate(180deg)' : 'rotate(0deg)' }}
+                />
+                <span>{isTaglish ? 'Pagpalitin A ↔ B' : 'Swap A ↔ B'}</span>
+              </button>
+              <div className="h-px flex-1 bg-[var(--border-hairline)]" />
+            </div>
 
             <div>
               <div className="mb-1 flex items-center justify-between gap-2">
                 <label
-                  htmlFor="dropoff-select"
+                  htmlFor="dropoff-search"
                   className="flex items-center gap-2 text-xs font-semibold text-[var(--ink-secondary)]"
                 >
                   {dropoff && (
@@ -927,7 +970,7 @@ export function FareCalculatorView({
                       B
                     </span>
                   )}
-                  <span>Drop-off</span>
+                  <span>{isTaglish ? 'Babaan (Drop-off)' : 'Drop-off'}</span>
                 </label>
 
                 {dropoff && (
@@ -954,26 +997,19 @@ export function FareCalculatorView({
                 )}
               </div>
 
-              <select
-                id="dropoff-select"
-                aria-label="Drop-off"
-                value={selectedDestId}
-                onChange={(e) => {
-                  const found = PPC_LANDMARKS.find((l) => l.id === e.target.value) ?? null;
-                  onSelectLandmark('dropoff', found);
-                }}
-                className="ppc-select w-full rounded-[var(--radius-inner)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 text-[13px] font-semibold text-[var(--ink-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
-              >
-                <option value="">Select drop-off point…</option>
-                {selectedDestId === '__custom__' && dropoff && (
-                  <option value="__custom__">{dropoff.label}</option>
-                )}
-                {PPC_LANDMARKS.map((lm) => (
-                  <option key={lm.id} value={lm.id}>
-                    {lm.name} ({lm.barangay})
-                  </option>
-                ))}
-              </select>
+              <PlaceSearchInput
+                id="dropoff-search"
+                ariaLabel="Drop-off"
+                valueLabel={dropoff?.label ?? ''}
+                placeholder={
+                  isTaglish
+                    ? 'Maghanap ng babaan (hal. Libis, Baywalk, PSU)…'
+                    : 'Search drop-off place (e.g. Baywalk, Libis, PSU)…'
+                }
+                language={language}
+                onSelectPlace={(p) => onSelectPlace('dropoff', p)}
+                onClear={() => onClearPoint('dropoff')}
+              />
             </div>
           </div>
 
@@ -991,6 +1027,7 @@ export function FareCalculatorView({
         tripType={tripType}
         passengers={passengers}
         routeSource={routeSource}
+        language={language}
       />
     </div>
   );

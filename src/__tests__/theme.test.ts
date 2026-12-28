@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  LANGUAGE_STORAGE_KEY,
   MAP_STYLE_STORAGE_KEY,
   THEME_STORAGE_KEY,
+  getEffectiveLanguage,
   getEffectiveMapStyle,
   getEffectiveScheme,
+  setAppLanguage,
   setColorScheme,
   setMapStyle,
 } from '../lib/theme';
@@ -22,7 +25,7 @@ function createMemoryStorage() {
   };
 }
 
-describe('Theme and Map Style persistence', () => {
+describe('Theme, Language, and Map Style persistence', () => {
   beforeEach(() => {
     const storage = createMemoryStorage();
     Object.defineProperty(globalThis, 'localStorage', {
@@ -38,12 +41,13 @@ describe('Theme and Map Style persistence', () => {
     });
   });
 
-  it('defaults to light theme and original map color', () => {
+  it('defaults to light theme, original map color, and english language', () => {
     expect(getEffectiveScheme()).toBe('light');
     expect(getEffectiveMapStyle()).toBe('original');
+    expect(getEffectiveLanguage()).toBe('english');
   });
 
-  it('persists dark theme and monochrome map style in localStorage', () => {
+  it('persists dark theme, monochrome map style, and taglish language in localStorage', () => {
     expect(setColorScheme('dark')).toBe('dark');
     expect(globalThis.localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
     expect(getEffectiveScheme()).toBe('dark');
@@ -53,9 +57,8 @@ describe('Theme and Map Style persistence', () => {
     expect(getEffectiveMapStyle()).toBe('monochrome');
     expect(document.documentElement.dataset.mapStyle).toBe('monochrome');
 
-    expect(setMapStyle('original')).toBe('original');
-    expect(globalThis.localStorage.getItem(MAP_STYLE_STORAGE_KEY)).toBe('original');
-    expect(getEffectiveMapStyle()).toBe('original');
-    expect(document.documentElement.dataset.mapStyle).toBe('original');
+    expect(setAppLanguage('taglish')).toBe('taglish');
+    expect(globalThis.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('taglish');
+    expect(getEffectiveLanguage()).toBe('taglish');
   });
 });

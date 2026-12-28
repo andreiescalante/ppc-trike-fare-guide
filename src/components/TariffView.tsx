@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   CarFront,
   ChevronDown,
@@ -14,11 +15,13 @@ import {
   type GasBracketId,
 } from '../data/ordinance1185';
 import { calculateOrdinance1185Fare } from '../lib/fareCalculator';
+import type { AppLanguage } from '../lib/theme';
 import { ProjectCredits } from './ProjectCredits';
 
 interface TariffViewProps {
   fuelConfig: FuelConfig;
   selectedBracketId: GasBracketId;
+  language: AppLanguage;
   onSelectBracket: (id: GasBracketId) => void;
 }
 
@@ -27,9 +30,42 @@ const DISTANCES = Array.from({ length: ORDINANCE_1185.officialMaxKm }, (_, i) =>
 export function TariffView({
   fuelConfig,
   selectedBracketId,
+  language,
   onSelectBracket,
 }: TariffViewProps) {
   const activeBracket = getGasBracketById(selectedBracketId);
+  const isTaglish = language === 'taglish';
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
+
+  const faqItems = isTaglish
+    ? [
+        {
+          q: 'Paano nagbabago ang pasahe ayon sa presyo ng gasolina (Ord. 1185)?',
+          a: 'Ayon sa City Ordinance No. 1185, awtomatikong nagbabago ang minimum na pasahe ng tricycle sa Puerto Princesa depende sa presyo ng gasolina kada litro. Sa bawat ₱10.00 na pagtaas o pagbaba ng gasolina, nagbabago ng ₱2.00 ang minimum fare para sa unang 2 km, habang nananatiling +₱2.00 kada dagdag na kilometro.',
+        },
+        {
+          q: 'Paano binibilang ang butal na kilometro at 20% discount?',
+          a: 'Ang distansya sa kalsada ay ni-round sa pinakamalapit na buong kilometro (minimum 1 km). Kapag may sentimo sa 20% discount ng Senior, PWD, o Student (hal. ₱11.20), ipinapakita ang eksaktong legal na halaga at gabay sa sukli.',
+        },
+        {
+          q: 'Tips para sa Airport, terminal, at mga looban na TODA',
+          a: 'Sa Puerto Princesa International Airport, kung lalakad palabas sa main highway ay makakasakay ka ng regular shared (pasakay) fare imbes na special/pakyaw sa loob ng terminal. Para sa mga looban na barangay (gaya ng Libis o Baker’s Hill), mas tipid sumakay ng multicab hanggang kanto at lumipat sa lokal na TODA.',
+        },
+      ]
+    : [
+        {
+          q: 'How fuel-bracket adjustments work under City Ordinance No. 1185',
+          a: 'Under City Ordinance No. 1185, Puerto Princesa City tricycle fares automatically adjust based on prevailing gasoline prices per liter, subject to the mandatory 20% discount for Senior Citizens, Persons with Disabilities (PWDs), and Students. Every ₱10.00 gasoline bracket step raises or lowers the first 2 km minimum fare by ₱2.00, while every succeeding kilometer remains +₱2.00.',
+        },
+        {
+          q: 'How fractional kilometers and centavo discounts are handled',
+          a: 'Road distance is rounded to the nearest whole kilometer (minimum 1 km), matching Puerto Princesa’s community fare calculator. When a 20% discount produces centavos (e.g. ₱11.20), the app displays both the exact legal amount and a practical cash-change hint.',
+        },
+        {
+          q: 'Airport, bus terminal, and neighborhood tricycle tips',
+          a: 'At Puerto Princesa International Airport, walking outside the terminal gate to the main highway gives you access to regular shared-ride fares instead of private chartered terminal rates. For interior side-road neighborhoods (such as Libis or Baker’s Hill), taking a multicab to the nearest main-road corner and transferring to a local neighborhood tricycle stand usually avoids private charter charges.',
+        },
+      ];
 
   return (
     <div className="mx-auto max-w-[1160px] space-y-5 px-3.5 pt-3.5 pb-24 sm:px-4 lg:pb-12">
@@ -41,10 +77,12 @@ export function TariffView({
             DOE Region IV-B Fuel Monitor
           </span>
           <h2 className="text-2xl font-extrabold tracking-tight text-[var(--ink-primary)] sm:text-[26px]">
-            {ORDINANCE_1185.title} — Official Tariff
+            {ORDINANCE_1185.title} — {isTaglish ? 'Opisyal na Taripa' : 'Official Tariff'}
           </h2>
           <p className="text-xs text-[var(--ink-secondary)] sm:text-sm">
-            {fuelConfig.doeObserved.city} observed gasoline ({fuelConfig.doeObserved.period ?? fuelConfig.effectiveDate}):{' '}
+            {fuelConfig.doeObserved.city}{' '}
+            {isTaglish ? 'presyo ng gasolina' : 'observed gasoline'} (
+            {fuelConfig.doeObserved.period ?? fuelConfig.effectiveDate}):{' '}
             <strong className="matrix-num text-[var(--ink-primary)]">
               ₱{fuelConfig.doeObserved.gasolineMinPhp.toFixed(2)} – ₱
               {fuelConfig.doeObserved.gasolineMaxPhp.toFixed(2)} / L
@@ -52,7 +90,7 @@ export function TariffView({
             {fuelConfig.doeObserved.commonPricePhp && (
               <>
                 {' '}
-                · Common price:{' '}
+                · {isTaglish ? 'Karaniwang presyo' : 'Common price'}:{' '}
                 <strong className="matrix-num text-[var(--ink-primary)]">
                   ₱{fuelConfig.doeObserved.commonPricePhp.toFixed(2)}/L
                 </strong>
@@ -83,14 +121,18 @@ export function TariffView({
           </span>
           <div className="space-y-1">
             <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
-              Shared Regular Fare
+              {isTaglish ? 'Regular na Pasakay (Shared)' : 'Shared Regular Fare'}
             </div>
             <p className="text-sm font-bold text-[var(--ink-primary)]">
-              <span className="matrix-num">₱{activeBracket.minFarePhp}.00</span> first 2 km,{' '}
-              <span className="matrix-num">+₱2.00</span> per succeeding km
+              <span className="matrix-num">₱{activeBracket.minFarePhp}.00</span>{' '}
+              {isTaglish ? 'unang 2 km,' : 'first 2 km,'}{' '}
+              <span className="matrix-num">+₱2.00</span>{' '}
+              {isTaglish ? 'bawat dagdag na km' : 'per succeeding km'}
             </p>
             <p className="text-xs text-[var(--ink-secondary)]">
-              Minimum fare adjusts automatically by ₱2.00 for every ₱10.00 shift in gasoline price.
+              {isTaglish
+                ? 'Awtomatikong nagbabago ng ₱2.00 ang minimum fare sa bawat ₱10.00 paggalaw ng gasolina.'
+                : 'Minimum fare adjusts automatically by ₱2.00 for every ₱10.00 shift in gasoline price.'}
             </p>
           </div>
         </div>
@@ -101,13 +143,17 @@ export function TariffView({
           </span>
           <div className="space-y-1">
             <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
-              Mandatory 20% Discount
+              {isTaglish ? 'Mandatory na 20% Discount' : 'Mandatory 20% Discount'}
             </div>
             <p className="text-sm font-bold text-[var(--ink-primary)]">
-              Student, Senior Citizen, PWD with valid ID
+              {isTaglish
+                ? 'Estudyante, Senior Citizen, at PWD na may valid ID'
+                : 'Student, Senior Citizen, PWD with valid ID'}
             </p>
             <p className="text-xs text-[var(--ink-secondary)]">
-              Applies to Senior Citizens, PWDs, and Students on all regular fares. Carry valid ID.
+              {isTaglish
+                ? 'Sakop ang lahat ng regular na pasahe. Ipakita ang valid ID sa driver.'
+                : 'Applies to Senior Citizens, PWDs, and Students on all regular fares. Carry valid ID.'}
             </p>
           </div>
         </div>
@@ -118,13 +164,17 @@ export function TariffView({
           </span>
           <div className="space-y-1">
             <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
-              Special / Pakyaw Trips
+              {isTaglish ? 'Special / Pakyaw na Biyahe' : 'Private / Chartered Trips'}
             </div>
             <p className="text-sm font-bold text-[var(--ink-primary)]">
-              Negotiated separately — confirm before boarding
+              {isTaglish
+                ? 'Pinag-uusapan muna bago sumakay'
+                : 'Negotiated separately — confirm before boarding'}
             </p>
             <p className="text-xs text-[var(--ink-secondary)]">
-              Chartering the entire tricycle is negotiated separately from shared rates.
+              {isTaglish
+                ? 'Ang pag-arkila ng buong tricycle ay hiwalay sa regular shared fare.'
+                : 'Chartering the entire tricycle is negotiated separately from shared per-seat rates.'}
             </p>
           </div>
         </div>
@@ -135,15 +185,16 @@ export function TariffView({
         <div className="border-b border-[var(--border-hairline)] px-4 py-3.5 sm:px-5 sm:py-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 id="ord-1185-table-title" className="text-base font-bold text-[var(--ink-primary)]">
-              Official Fare Matrix (1 km – 20 km)
+              {isTaglish ? 'Opisyal na Fare Matrix (1 km – 20 km)' : 'Official Fare Matrix (1 km – 20 km)'}
             </h3>
             <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-secondary)] sm:hidden">
               Swipe table ↔
             </span>
           </div>
           <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
-            Tap any gasoline bracket column header to preview it in the calculator. ★ marks the
-            currently active bracket.
+            {isTaglish
+              ? 'Pindutin ang kahit anong gas bracket header para i-preview sa calculator. ★ ang aktibong bracket.'
+              : 'Tap any gasoline bracket column header to preview it in the calculator. ★ marks the currently active bracket.'}
           </p>
         </div>
 
@@ -232,49 +283,35 @@ export function TariffView({
         </div>
       </section>
 
-      {/* Unified Official Notes & FAQ Accordion Panel */}
+      {/* Auto-Collapsible Single-Open FAQ Accordion */}
       <section
         className="surface-card !p-0 divide-y divide-[var(--border-hairline)] overflow-hidden"
         aria-label="Ordinance details and commuter FAQs"
       >
-        <details className="group px-5 py-1">
-          <summary className="flex min-h-[50px] cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-[var(--ink-primary)]">
-            <span>How fuel-bracket adjustments work under City Ordinance No. 1185</span>
-            <ChevronDown className="h-4 w-4 shrink-0 text-[var(--ink-secondary)] transition group-open:rotate-180" />
-          </summary>
-          <p className="pb-4 text-xs leading-relaxed text-[var(--ink-secondary)]">
-            “The following shall be fixed fares for motorcycle [tricycle] in the City of Puerto
-            Princesa. The minimum fare shall be automatically adjusted based on the prevailing price
-            of gasoline, subject to the mandatory twenty percent (20%) discount laws for senior
-            citizen, person with disability and student.” Every ₱10.00 bracket step raises or lowers
-            the first 2 km minimum fare by ₱2.00, while every succeeding kilometer remains +₱2.00.
-          </p>
-        </details>
-
-        <details className="group px-5 py-1">
-          <summary className="flex min-h-[50px] cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-[var(--ink-primary)]">
-            <span>How fractional kilometers and centavo discounts are handled</span>
-            <ChevronDown className="h-4 w-4 shrink-0 text-[var(--ink-secondary)] transition group-open:rotate-180" />
-          </summary>
-          <p className="pb-4 text-xs leading-relaxed text-[var(--ink-secondary)]">
-            Road distance is rounded to the nearest whole kilometer (minimum 1 km), matching Puerto
-            Princesa’s community fare calculator. When a 20% discount produces centavos (e.g.
-            ₱11.20), the app displays both the exact legal amount and a practical cash-change hint.
-          </p>
-        </details>
-
-        <details className="group px-5 py-1">
-          <summary className="flex min-h-[50px] cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-[var(--ink-primary)]">
-            <span>Airport, terminal, and interior TODA tips</span>
-            <ChevronDown className="h-4 w-4 shrink-0 text-[var(--ink-secondary)] transition group-open:rotate-180" />
-          </summary>
-          <p className="pb-4 text-xs leading-relaxed text-[var(--ink-secondary)]">
-            At Puerto Princesa International Airport, walking outside the gate to the main highway
-            gives access to regular shared fares instead of chartered terminal rates. For interior
-            barangay roads (such as Libis or Baker’s Hill), taking a multicab to the nearest{' '}
-            <em>kanto</em> and transferring to the local TODA usually avoids special-trip charges.
-          </p>
-        </details>
+        {faqItems.map((item, idx) => {
+          const isOpen = openFaqIndex === idx;
+          return (
+            <div key={idx} className="px-4 sm:px-5">
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                onClick={() => setOpenFaqIndex((prev) => (prev === idx ? null : idx))}
+                className="flex min-h-[52px] w-full items-center justify-between gap-3 py-3 text-left text-sm font-bold text-[var(--ink-primary)] focus:outline-none"
+              >
+                <span>{item.q}</span>
+                <ChevronDown
+                  className="h-4 w-4 shrink-0 text-[var(--ink-secondary)] transition-transform duration-200"
+                  style={{ transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}
+                />
+              </button>
+              {isOpen && (
+                <p className="pb-4 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                  {item.a}
+                </p>
+              )}
+            </div>
+          );
+        })}
       </section>
 
       <ProjectCredits />

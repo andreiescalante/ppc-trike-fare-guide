@@ -1,8 +1,10 @@
 export type ResolvedScheme = 'light' | 'dark';
 export type MapStyle = 'original' | 'monochrome';
+export type AppLanguage = 'english' | 'taglish';
 
 export const THEME_STORAGE_KEY = 'color-scheme';
 export const MAP_STYLE_STORAGE_KEY = 'ppc-map-style';
+export const LANGUAGE_STORAGE_KEY = 'ppc-language';
 
 export function getStoredScheme(): ResolvedScheme | null {
   try {
@@ -74,4 +76,30 @@ export function setMapStyle(style: MapStyle): MapStyle {
 
   applyMapStyle(style);
   return style;
+}
+
+export function getStoredLanguage(): AppLanguage | null {
+  try {
+    const val = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    return val === 'english' || val === 'taglish' ? val : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * English is the default so both foreigners and locals can read immediately;
+ * Taglish is one tap away and persisted across reloads & installed PWA launches.
+ */
+export function getEffectiveLanguage(): AppLanguage {
+  return getStoredLanguage() === 'taglish' ? 'taglish' : 'english';
+}
+
+export function setAppLanguage(lang: AppLanguage): AppLanguage {
+  try {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
+  } catch {
+    // ignore storage blocked
+  }
+  return lang;
 }

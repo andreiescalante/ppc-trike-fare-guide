@@ -1,19 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
-import { Contrast, Map as MapIcon, Moon, SlidersHorizontal, Sun } from 'lucide-react';
-import type { MapStyle, ResolvedScheme } from '../lib/theme';
+import { Contrast, Globe, Map as MapIcon, Moon, SlidersHorizontal, Sun } from 'lucide-react';
+import type { AppLanguage, MapStyle, ResolvedScheme } from '../lib/theme';
 
 interface AppearanceMenuProps {
   scheme: ResolvedScheme;
   mapStyle: MapStyle;
+  language: AppLanguage;
   onSchemeChange: (scheme: ResolvedScheme) => void;
   onMapStyleChange: (style: MapStyle) => void;
+  onLanguageChange: (language: AppLanguage) => void;
 }
 
 export function AppearanceMenu({
   scheme,
   mapStyle,
+  language,
   onSchemeChange,
   onMapStyleChange,
+  onLanguageChange,
 }: AppearanceMenuProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -46,8 +50,8 @@ export function AppearanceMenu({
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label="Display and map style settings"
-        title="Theme & map color"
+        aria-label="Display, language, and map style settings"
+        title="Theme, language & map style"
         className="flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2.5 text-xs font-semibold text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)]"
       >
         {scheme === 'dark' ? (
@@ -61,9 +65,56 @@ export function AppearanceMenu({
       {open && (
         <div
           role="dialog"
-          aria-label="Theme and map color settings"
-          className="surface-float absolute top-[calc(100%+8px)] right-0 z-50 w-[256px] space-y-3.5 p-3.5"
+          aria-label="Display, language, and map style settings"
+          className="surface-float absolute top-[calc(100%+8px)] right-0 z-50 w-[264px] space-y-3.5 p-3.5"
         >
+          {/* Language */}
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
+              <Globe className="h-3 w-3" />
+              Language
+            </div>
+            <div
+              className="surface-inner grid grid-cols-2 gap-1 p-1"
+              role="group"
+              aria-label="App language"
+            >
+              <button
+                type="button"
+                onClick={() => onLanguageChange('english')}
+                aria-pressed={language === 'english'}
+                className="flex min-h-[36px] items-center justify-center rounded-[10px] text-xs font-semibold transition"
+                style={
+                  language === 'english'
+                    ? {
+                        background: 'var(--accent-primary)',
+                        color: 'var(--accent-primary-ink)',
+                      }
+                    : { color: 'var(--ink-secondary)' }
+                }
+              >
+                English
+              </button>
+              <button
+                type="button"
+                onClick={() => onLanguageChange('taglish')}
+                aria-pressed={language === 'taglish'}
+                className="flex min-h-[36px] items-center justify-center rounded-[10px] text-xs font-semibold transition"
+                style={
+                  language === 'taglish'
+                    ? {
+                        background: 'var(--accent-primary)',
+                        color: 'var(--accent-primary-ink)',
+                      }
+                    : { color: 'var(--ink-secondary)' }
+                }
+              >
+                Taglish
+              </button>
+            </div>
+          </div>
+
+          {/* App Theme */}
           <div className="space-y-1.5">
             <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
               App Theme
@@ -106,6 +157,7 @@ export function AppearanceMenu({
             </div>
           </div>
 
+          {/* Map Style */}
           <div className="space-y-1.5">
             <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
               Map Style
@@ -149,7 +201,9 @@ export function AppearanceMenu({
           </div>
 
           <p className="border-t border-[var(--border-hairline)] pt-2 text-[10px] text-[var(--ink-secondary)]">
-            Preferences are remembered automatically on this browser &amp; installed app.
+            {language === 'taglish'
+              ? 'Awtomatikong nase-save ang settings mo sa browser at installed app.'
+              : 'Preferences are remembered automatically on this browser & installed app.'}
           </p>
         </div>
       )}

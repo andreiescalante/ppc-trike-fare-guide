@@ -7,6 +7,7 @@ import {
   type RiderCategory,
   type TripType,
 } from '../lib/fareCalculator';
+import type { AppLanguage } from '../lib/theme';
 
 interface FareBreakdownDialogProps {
   open: boolean;
@@ -18,6 +19,7 @@ interface FareBreakdownDialogProps {
   tripType: TripType;
   passengers: number;
   routeSource: 'osrm' | 'offline-estimate' | null;
+  language: AppLanguage;
 }
 
 let cachedDisplayTransitionSupport: boolean | undefined;
@@ -59,22 +61,25 @@ export function FareBreakdownDialog({
   tripType,
   passengers,
   routeSource,
+  language,
 }: FareBreakdownDialogProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
+  const isTaglish = language === 'taglish';
+
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
 
-    if (open && !dialog.open) {
+    if (open && fareResult && !dialog.open) {
       dialog.removeAttribute('data-closing');
       dialog.showModal();
-    } else if (!open && dialog.open) {
+    } else if ((!open || !fareResult) && dialog.open) {
       dialog.close();
     }
-  }, [open]);
+  }, [open, fareResult]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -133,12 +138,14 @@ export function FareBreakdownDialog({
     };
   }, []);
 
-  if (!fareResult) return null;
-
-  const extraCharge = fareResult.extraKm * ORDINANCE_1185.perSucceedingKmPhp;
-  const discountSaved = Number(
-    (fareResult.regularPerPassengerPhp - fareResult.discountedPerPassengerPhp).toFixed(2)
-  );
+  const extraCharge = fareResult
+    ? fareResult.extraKm * ORDINANCE_1185.perSucceedingKmPhp
+    : 0;
+  const discountSaved = fareResult
+    ? Number(
+        (fareResult.regularPerPassengerPhp - fareResult.discountedPerPassengerPhp).toFixed(2)
+      )
+    : 0;
 
   return (
     <dialog
@@ -148,119 +155,151 @@ export function FareBreakdownDialog({
       aria-labelledby="breakdown-title"
       {...({ closedby: 'any' } as Record<string, string>)}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <span
-            className="badge-pill inline-flex items-center gap-1 border border-[var(--border-hairline)] px-2.5 py-0.5"
-            style={{
-              background: 'var(--accent-primary-soft)',
-              color: 'var(--ink-primary)',
-            }}
-          >
-            <ShieldCheck className="h-3.5 w-3.5" />
-            {ORDINANCE_1185.title}
-          </span>
-          <h2 id="breakdown-title" className="section-heading mt-1.5">
-            Fare Breakdown
-          </h2>
-        </div>
+      {fareResult && (
+        <>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <span
+                className="badge-pill inline-flex items-center gap-1 border border-[var(--border-hairline)] px-2.5 py-0.5"
+                style={{
+                  background: 'var(--accent-primary-soft)',
+                  color: 'var(--ink-primary)',
+                }}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                {ORDINANCE_1185.title}
+              </span>
+              <h2 id="breakdown-title" className="section-heading mt-1.5">
+                {isTaglish ? 'Detalye ng Pasahe' : 'Fare Breakdown'}
+              </h2>
+            </div>
 
-        <button
-          type="button"
-          onClick={() => dialogRef.current?.close()}
-          aria-label="Close breakdown"
-          className="tap-target flex items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] transition hover:opacity-80"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
-
-      <p className="mt-2 text-xs text-[var(--ink-secondary)]">
-        {pickupLabel} → {dropoffLabel}
-      </p>
-
-      <dl className="mt-4 divide-y divide-[var(--border-hairline)] text-sm">
-        <div className="flex items-center justify-between py-2.5">
-          <dt className="text-[var(--ink-secondary)]">Road distance</dt>
-          <dd className="matrix-num text-[var(--ink-primary)]">
-            {fareResult.rawDistanceKm.toFixed(2)} km ({fareResult.rawDistanceMeters.toLocaleString()} m)
-          </dd>
-        </div>
-        <div className="flex items-center justify-between py-2.5">
-          <dt className="text-[var(--ink-secondary)]">Billable km (nearest whole)</dt>
-          <dd className="matrix-num text-[var(--ink-primary)]">
-            {fareResult.billableKm} km{' '}
-            <span className="text-xs font-normal text-[var(--ink-secondary)]">
-              ({routeSource === 'offline-estimate' ? 'offline est.' : 'OSM road'})
-            </span>
-          </dd>
-        </div>
-        <div className="flex items-center justify-between py-2.5">
-          <dt className="text-[var(--ink-secondary)]">
-            Base fare (first {ORDINANCE_1185.baseDistanceKm} km · {fareResult.bracket.shortLabel}/L)
-          </dt>
-          <dd className="matrix-num text-[var(--ink-primary)]">
-            {formatPhp(fareResult.bracket.minFarePhp)}
-          </dd>
-        </div>
-        <div className="flex items-center justify-between py-2.5">
-          <dt className="text-[var(--ink-secondary)]">
-            Succeeding distance ({fareResult.extraKm} km × ₱{ORDINANCE_1185.perSucceedingKmPhp})
-          </dt>
-          <dd className="matrix-num text-[var(--ink-primary)]">{formatPhp(extraCharge)}</dd>
-        </div>
-        {riderCategory === 'discounted' && (
-          <div className="flex items-center justify-between py-2.5">
-            <dt className="font-semibold text-[var(--ink-primary)]">
-              20% Student / Senior / PWD discount
-            </dt>
-            <dd className="matrix-num text-[var(--ink-primary)]">−{formatPhp(discountSaved)}</dd>
+            <button
+              type="button"
+              onClick={() => {
+                dialogRef.current?.close();
+                onClose();
+              }}
+              aria-label="Close breakdown"
+              className="tap-target flex items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] transition hover:opacity-80"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
-        )}
-        <div className="flex items-center justify-between py-2.5">
-          <dt className="text-[var(--ink-secondary)]">
-            {tripType === 'shared' ? 'Passenger count' : 'Trip mode'}
-          </dt>
-          <dd className="matrix-num text-[var(--ink-primary)]">
-            {tripType === 'shared' ? `× ${passengers}` : 'Special / Pakyaw'}
-          </dd>
-        </div>
-        <div className="flex items-center justify-between pt-3 pb-1">
-          <dt className="text-base font-bold text-[var(--ink-primary)]">Estimated total</dt>
-          <dd className="matrix-num text-lg font-extrabold text-[var(--ink-primary)]">
-            {tripType === 'shared'
-              ? formatPhp(fareResult.totalSharedPhp)
-              : `₱${fareResult.specialEstimateMinPhp} – ₱${fareResult.specialEstimateMaxPhp}`}
-          </dd>
-        </div>
-      </dl>
 
-      {fareResult.cashHint && tripType === 'shared' && (
-        <p className="surface-inner mt-3 px-3 py-2 text-xs text-[var(--ink-secondary)]">
-          {fareResult.cashHint}
-        </p>
+          <p className="mt-2 text-xs text-[var(--ink-secondary)]">
+            {pickupLabel} → {dropoffLabel}
+          </p>
+
+          <dl className="mt-4 divide-y divide-[var(--border-hairline)] text-sm">
+            <div className="flex items-center justify-between py-2.5">
+              <dt className="text-[var(--ink-secondary)]">
+                {isTaglish ? 'Layo sa kalsada' : 'Road distance'}
+              </dt>
+              <dd className="matrix-num text-[var(--ink-primary)]">
+                {fareResult.rawDistanceKm.toFixed(2)} km (
+                {fareResult.rawDistanceMeters.toLocaleString()} m)
+              </dd>
+            </div>
+            <div className="flex items-center justify-between py-2.5">
+              <dt className="text-[var(--ink-secondary)]">
+                {isTaglish ? 'Billed km (nearest whole)' : 'Billable km (nearest whole)'}
+              </dt>
+              <dd className="matrix-num text-[var(--ink-primary)]">
+                {fareResult.billableKm} km{' '}
+                <span className="text-xs font-normal text-[var(--ink-secondary)]">
+                  ({routeSource === 'offline-estimate' ? 'offline est.' : 'OSM road'})
+                </span>
+              </dd>
+            </div>
+            <div className="flex items-center justify-between py-2.5">
+              <dt className="text-[var(--ink-secondary)]">
+                {isTaglish
+                  ? `Unang ${ORDINANCE_1185.baseDistanceKm} km (${fareResult.bracket.shortLabel}/L)`
+                  : `Base fare (first ${ORDINANCE_1185.baseDistanceKm} km · ${fareResult.bracket.shortLabel}/L)`}
+              </dt>
+              <dd className="matrix-num text-[var(--ink-primary)]">
+                {formatPhp(fareResult.bracket.minFarePhp)}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between py-2.5">
+              <dt className="text-[var(--ink-secondary)]">
+                {isTaglish
+                  ? `Dagdag na distansya (${fareResult.extraKm} km × ₱${ORDINANCE_1185.perSucceedingKmPhp})`
+                  : `Succeeding distance (${fareResult.extraKm} km × ₱${ORDINANCE_1185.perSucceedingKmPhp})`}
+              </dt>
+              <dd className="matrix-num text-[var(--ink-primary)]">{formatPhp(extraCharge)}</dd>
+            </div>
+            {riderCategory === 'discounted' && (
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="font-semibold text-[var(--ink-primary)]">
+                  20% Student / Senior / PWD discount
+                </dt>
+                <dd className="matrix-num text-[var(--ink-primary)]">
+                  −{formatPhp(discountSaved)}
+                </dd>
+              </div>
+            )}
+            <div className="flex items-center justify-between py-2.5">
+              <dt className="text-[var(--ink-secondary)]">
+                {tripType === 'shared'
+                  ? isTaglish
+                    ? 'Bilang ng pasahero'
+                    : 'Passenger count'
+                  : isTaglish
+                    ? 'Uri ng biyahe'
+                    : 'Trip mode'}
+              </dt>
+              <dd className="matrix-num text-[var(--ink-primary)]">
+                {tripType === 'shared'
+                  ? `× ${passengers}`
+                  : isTaglish
+                    ? 'Special / Pakyaw'
+                    : 'Private / Chartered'}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between pt-3 pb-1">
+              <dt className="text-base font-bold text-[var(--ink-primary)]">
+                {isTaglish ? 'Tinatayang total' : 'Estimated total'}
+              </dt>
+              <dd className="matrix-num text-lg font-extrabold text-[var(--ink-primary)]">
+                {tripType === 'shared'
+                  ? formatPhp(fareResult.totalSharedPhp)
+                  : `₱${fareResult.specialEstimateMinPhp} – ₱${fareResult.specialEstimateMaxPhp}`}
+              </dd>
+            </div>
+          </dl>
+
+          {fareResult.cashHint && tripType === 'shared' && (
+            <p className="surface-inner mt-3 px-3 py-2 text-xs text-[var(--ink-secondary)]">
+              {fareResult.cashHint}
+            </p>
+          )}
+
+          {tripType === 'special' && (
+            <p className="surface-inner mt-3 px-3 py-2 text-xs text-[var(--ink-secondary)]">
+              {isTaglish
+                ? 'Ang special/pakyaw na biyahe ay napag-uusapan (~3–4× ng regular na pasahe). Magtanong muna bago sumakay.'
+                : 'Private chartered trips are negotiated estimates (~3–4× regular shared seat fare). Always agree on the total before boarding.'}
+            </p>
+          )}
+
+          <form method="dialog" className="mt-5">
+            <button
+              type="submit"
+              autoFocus
+              onClick={() => onClose()}
+              className="tap-target w-full rounded-[var(--radius-inner)] font-semibold transition"
+              style={{
+                background: 'var(--accent-primary)',
+                color: 'var(--accent-primary-ink)',
+              }}
+            >
+              {isTaglish ? 'Isara' : 'Close'}
+            </button>
+          </form>
+        </>
       )}
-
-      {tripType === 'special' && (
-        <p className="surface-inner mt-3 px-3 py-2 text-xs text-[var(--ink-secondary)]">
-          Special/chartered trips are negotiated estimates (~3–4× regular seat fare). Always agree
-          on the total before boarding.
-        </p>
-      )}
-
-      <form method="dialog" className="mt-5">
-        <button
-          type="submit"
-          autoFocus
-          className="tap-target w-full rounded-[var(--radius-inner)] font-semibold transition"
-          style={{
-            background: 'var(--accent-primary)',
-            color: 'var(--accent-primary-ink)',
-          }}
-        >
-          Close
-        </button>
-      </form>
     </dialog>
   );
 }

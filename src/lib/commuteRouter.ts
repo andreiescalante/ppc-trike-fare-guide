@@ -55,10 +55,17 @@ function findCorridorConnecting(
   );
 }
 
+function displayLandmarkName(lm: Landmark, isTaglish: boolean): string {
+  if (!isTaglish && lm.id === 'kanto-libis') {
+    return 'Libis Gas Station (Main Road Corner)';
+  }
+  return lm.name;
+}
+
 /**
  * Deterministic, hallucination-free PPC commute router.
  * Produces up to 2 clear options:
- *  1. Budget Commute (Multicab/Jeepney along main corridors -> Kanto Drop-off -> TODA Trike)
+ *  1. Budget Commute (Multicab/Jeepney along main corridors -> Main Road Transfer Corner -> Local Tricycle)
  *  2. Direct Tricycle (single leg using City Ordinance No. 1185)
  */
 export function planPpcCommute(params: {
@@ -75,10 +82,12 @@ export function planPpcCommute(params: {
   }
 
   const isTaglish = params.language === 'taglish';
+  const originName = displayLandmarkName(origin, isTaglish);
+  const destName = displayLandmarkName(destination, isTaglish);
   const discountMultiplier = params.riderCategory === 'discounted' ? 0.8 : 1;
   const plans: CommutePlan[] = [];
 
-  // 1. Check for Budget Multimodal Route (Corridor -> Transfer Kanto -> TODA Trike)
+  // 1. Check for Budget Multimodal Route (Corridor -> Transfer Corner -> Local Tricycle)
   const destToda = findTodaForDestination(destination);
   const directCorridor = findCorridorConnecting(origin.id, destination.id);
 
@@ -90,7 +99,7 @@ export function planPpcCommute(params: {
 
     plans.push({
       id: 'budget',
-      label: isTaglish ? 'Pinakamurang Biyahe (Direct Multicab/Jeep)' : 'Budget Commute (Direct Multicab/Jeep)',
+      label: isTaglish ? 'Pinakamurang Biyahe (Direct Multicab/Jeep)' : 'Budget Commute (Direct Multicab/Jeepney)',
       badge: 'Recommended',
       totalFarePhp: corridorFare,
       estimatedMinutes: Math.max(8, Math.round((distKm / 20) * 60)),
@@ -101,19 +110,20 @@ export function planPpcCommute(params: {
             ? `Sakay ng ${modeWord} (${directCorridor.signboard})`
             : `Ride ${modeWord} (${directCorridor.signboard})`,
           detail: isTaglish
-            ? `Mula ${origin.name}, dadaan sa ${directCorridor.streets.join(' / ')} hanggang ${destination.name}.`
-            : `From ${origin.name}, travel along ${directCorridor.streets.join(' / ')} directly to ${destination.name}.`,
+            ? `Mula ${originName}, dadaan sa ${directCorridor.streets.join(' / ')} hanggang ${destName}.`
+            : `From ${originName}, travel along ${directCorridor.streets.join(' / ')} directly to ${destName}.`,
           farePhp: corridorFare,
           distanceKm: distKm,
         },
       ],
       summaryText: isTaglish
-        ? `Sakay lang ng ${modeWord} ("${directCorridor.signboard}") mula ${origin.name} diretsong ${destination.name}.`
-        : `Take a ${modeWord} ("${directCorridor.signboard}") from ${origin.name} straight to ${destination.name}.`,
+        ? `Sakay lang ng ${modeWord} ("${directCorridor.signboard}") mula ${originName} diretsong ${destName}.`
+        : `Take a ${modeWord} ("${directCorridor.signboard}") from ${originName} straight to ${destName}.`,
     });
   } else if (destToda && destToda.terminalLandmarkId !== destination.id) {
     const transferHub = findLandmarkById(destToda.terminalLandmarkId);
     if (transferHub) {
+      const hubName = displayLandmarkName(transferHub, isTaglish);
       // Find a corridor from origin (or nearest corridor stop) to the transferHub
       const corridor = findCorridorConnecting(origin.id, transferHub.id);
       if (corridor) {
@@ -134,7 +144,7 @@ export function planPpcCommute(params: {
           id: 'budget',
           label: isTaglish
             ? 'Multicab + TODA Trike (Iwas Special/Pakyaw)'
-            : 'Multicab + TODA Trike (Avoid Special Fare)',
+            : 'Multicab + Local Tricycle (Avoid Charter Fare)',
           badge: 'Local Route',
           totalFarePhp: totalFare,
           estimatedMinutes: Math.max(12, Math.round(((corridorKm + trikeKm) / 18) * 60) + 4),
@@ -145,8 +155,8 @@ export function planPpcCommute(params: {
                 ? `1. Sakay ng ${modeWord} sa ${corridor.streets[0]}`
                 : `1. Take a ${modeWord} along ${corridor.streets[0]}`,
               detail: isTaglish
-                ? `Hanapin ang signboard na "${corridor.signboard}" mula ${origin.name} at bumaba sa ${transferHub.name}.`
-                : `Board a "${corridor.signboard}" ${modeWord} from ${origin.name} and drop off at ${transferHub.name}.`,
+                ? `Hanapin ang signboard na "${corridor.signboard}" mula ${originName} at bumaba sa ${hubName}.`
+                : `Board a "${corridor.signboard}" ${modeWord} from ${originName} and get off at ${hubName}.`,
               farePhp: corridorFare,
               distanceKm: corridorKm,
             },
@@ -156,15 +166,15 @@ export function planPpcCommute(params: {
                 ? `2. Lipat sa ${destToda.name} Tricycle`
                 : `2. Transfer to ${destToda.name} Tricycle`,
               detail: isTaglish
-                ? `Sa ${transferHub.name}, sumakay ng ${destToda.name} papuntang ${destination.name} (~${trikeKm} km, ${trikeFareResult.breakdownText}).`
-                : `At ${transferHub.name}, ride a ${destToda.name} tricycle to ${destination.name} (~${trikeKm} km, ${trikeFareResult.breakdownText}).`,
+                ? `Sa ${hubName}, sumakay ng ${destToda.name} papuntang ${destName} (~${trikeKm} km, ${trikeFareResult.breakdownText}).`
+                : `At ${hubName}, board a local tricycle (${destToda.name}) to ${destName} (~${trikeKm} km, ${trikeFareResult.breakdownText}).`,
               farePhp: trikeFareResult.activePerPassengerPhp,
               distanceKm: trikeKm,
             },
           ],
           summaryText: isTaglish
-            ? `Una, sakay ng ${modeWord} (${corridor.signboard}) mula ${origin.name}, bumaba sa ${transferHub.name}, tapos sakay ng ${destToda.name} trike papuntang ${destination.name}.`
-            : `First take a ${modeWord} (${corridor.signboard}) from ${origin.name}, drop off at ${transferHub.name}, then ride a ${destToda.name} tricycle to ${destination.name}.`,
+            ? `Una, sakay ng ${modeWord} (${corridor.signboard}) mula ${originName}, bumaba sa ${hubName}, tapos sakay ng ${destToda.name} trike papuntang ${destName}.`
+            : `First take a ${modeWord} (${corridor.signboard}) from ${originName}, get off at ${hubName}, then ride a local tricycle (${destToda.name}) to ${destName}.`,
         });
       }
     }
@@ -188,18 +198,18 @@ export function planPpcCommute(params: {
       {
         mode: 'trike',
         title: isTaglish
-          ? `Diretsong Trike papuntang ${destination.name}`
-          : `Direct Tricycle to ${destination.name}`,
+          ? `Diretsong Trike papuntang ${destName}`
+          : `Direct Tricycle to ${destName}`,
         detail: isTaglish
           ? `Tinatayang ${directKm} km (${directFare.billableKm} km billable) · ${directFare.breakdownText}. Kung special/pakyaw: ₱${directFare.specialEstimateMinPhp}–₱${directFare.specialEstimateMaxPhp}.`
-          : `Est. ${directKm} km (${directFare.billableKm} km billable) · ${directFare.breakdownText}. If chartered/special: ₱${directFare.specialEstimateMinPhp}–₱${directFare.specialEstimateMaxPhp}.`,
+          : `Est. ${directKm} km (${directFare.billableKm} km billable) · ${directFare.breakdownText}. If private/chartered: ₱${directFare.specialEstimateMinPhp}–₱${directFare.specialEstimateMaxPhp}.`,
         farePhp: directFare.activePerPassengerPhp,
         distanceKm: directKm,
       },
     ],
     summaryText: isTaglish
-      ? `Diretsong sakay ng tricycle mula ${origin.name} hanggang ${destination.name} (~${directKm} km, ₱${directFare.activePerPassengerPhp.toFixed(2)} regular shared).`
-      : `Take a direct tricycle from ${origin.name} to ${destination.name} (~${directKm} km, ₱${directFare.activePerPassengerPhp.toFixed(2)} shared fare).`,
+      ? `Diretsong sakay ng tricycle mula ${originName} hanggang ${destName} (~${directKm} km, ₱${directFare.activePerPassengerPhp.toFixed(2)} regular shared).`
+      : `Take a direct tricycle from ${originName} to ${destName} (~${directKm} km, ₱${directFare.activePerPassengerPhp.toFixed(2)} shared ride).`,
   });
 
   return {

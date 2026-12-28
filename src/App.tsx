@@ -22,16 +22,21 @@ import { fetchPpcRoute, type RouteResult } from './lib/routingService';
 import {
   getImmediateFriendlyLabel,
   reverseGeocodePpcPoint,
+  type PlaceSearchResult,
 } from './lib/geocodingService';
 import {
+  LANGUAGE_STORAGE_KEY,
   MAP_STYLE_STORAGE_KEY,
   THEME_STORAGE_KEY,
   applyMapStyle,
   applyMetaColorScheme,
+  getEffectiveLanguage,
   getEffectiveMapStyle,
   getEffectiveScheme,
+  setAppLanguage,
   setColorScheme,
   setMapStyle,
+  type AppLanguage,
   type MapStyle,
   type ResolvedScheme,
 } from './lib/theme';
@@ -63,6 +68,7 @@ export function App() {
 
   const [scheme, setScheme] = useState<ResolvedScheme>(() => getEffectiveScheme());
   const [mapStyle, setMapStyleState] = useState<MapStyle>(() => getEffectiveMapStyle());
+  const [language, setLanguageState] = useState<AppLanguage>(() => getEffectiveLanguage());
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator === 'undefined' ? true : navigator.onLine
   );
@@ -98,6 +104,9 @@ export function App() {
         const nextStyle = getEffectiveMapStyle();
         applyMapStyle(nextStyle);
         setMapStyleState(nextStyle);
+      }
+      if (e.key === LANGUAGE_STORAGE_KEY) {
+        setLanguageState(getEffectiveLanguage());
       }
     };
     window.addEventListener('online', onOnline);
@@ -179,6 +188,10 @@ export function App() {
     setMapStyleState(setMapStyle(next));
   };
 
+  const handleLanguageChange = (next: AppLanguage) => {
+    setLanguageState(setAppLanguage(next));
+  };
+
   const handleSelectLandmark = (kind: 'pickup' | 'dropoff', lm: Landmark | null) => {
     if (!lm) {
       if (kind === 'pickup') setPickup(null);
@@ -186,6 +199,16 @@ export function App() {
       return;
     }
     const pt: SelectedPoint = { lat: lm.lat, lng: lm.lng, label: lm.name };
+    if (kind === 'pickup') {
+      setPickup(pt);
+      if (!dropoff) setActivePinMode('dropoff');
+    } else {
+      setDropoff(pt);
+    }
+  };
+
+  const handleSelectPlace = (kind: 'pickup' | 'dropoff', place: PlaceSearchResult) => {
+    const pt: SelectedPoint = { lat: place.lat, lng: place.lng, label: place.label };
     if (kind === 'pickup') {
       setPickup(pt);
       if (!dropoff) setActivePinMode('dropoff');
@@ -219,8 +242,12 @@ export function App() {
     setActivePinMode(kind);
     setToastMessage(
       kind === 'pickup'
-        ? 'Tap anywhere on the PPC map to replace Pick-up (A).'
-        : 'Tap anywhere on the PPC map to replace Drop-off (B).'
+        ? language === 'taglish'
+          ? 'Mag-tap sa mapa ng PPC para palitan ang Sakayan (A).'
+          : 'Tap anywhere on the PPC map to replace Pick-up (A).'
+        : language === 'taglish'
+          ? 'Mag-tap sa mapa ng PPC para palitan ang Babaan (B).'
+          : 'Tap anywhere on the PPC map to replace Drop-off (B).'
     );
   };
 
@@ -345,7 +372,7 @@ export function App() {
             })}
           </nav>
 
-          {/* Offline Indicator (only when actually offline) + Display/Map Settings */}
+          {/* Offline Indicator (only when actually offline) + Display/Language/Map Settings */}
           <div className="flex shrink-0 items-center gap-1.5">
             {!isOnline && (
               <span
@@ -363,8 +390,10 @@ export function App() {
             <AppearanceMenu
               scheme={scheme}
               mapStyle={mapStyle}
+              language={language}
               onSchemeChange={handleSchemeChange}
               onMapStyleChange={handleMapStyleChange}
+              onLanguageChange={handleLanguageChange}
             />
           </div>
         </div>
@@ -401,7 +430,9 @@ export function App() {
             passengers={passengers}
             selectedBracketId={selectedBracketId}
             fuelConfig={fuelConfig}
+            language={language}
             onSelectLandmark={handleSelectLandmark}
+            onSelectPlace={handleSelectPlace}
             onSwapRoute={handleSwapRoute}
             onClearRoute={handleClearRoute}
             onClearPoint={handleClearSinglePoint}
@@ -424,6 +455,8 @@ export function App() {
           <RoutesAndCommuteView
             bracketId={selectedBracketId}
             riderCategory={riderCategory}
+            language={language}
+            onLanguageChange={handleLanguageChange}
             onRiderCategoryChange={setRiderCategory}
             onOpenRouteInCalculator={handleOpenRouteInCalculator}
           />
@@ -433,6 +466,7 @@ export function App() {
           <TariffView
             fuelConfig={fuelConfig}
             selectedBracketId={selectedBracketId}
+            language={language}
             onSelectBracket={setSelectedBracketId}
           />
         )}
