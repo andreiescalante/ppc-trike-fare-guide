@@ -37,6 +37,7 @@ interface PpcMapProps {
   fuelConfig: FuelConfig;
   selectedBracketId: GasBracketId;
   mobileSheetExpanded?: boolean;
+  hasFareResult?: boolean;
   onMapSelectPoint: (point: LatLngPoint) => void;
   onPinModeChange: (mode: 'pickup' | 'dropoff') => void;
   onOutOfBoundsAttempt: () => void;
@@ -87,6 +88,7 @@ export function PpcMap({
   fuelConfig,
   selectedBracketId,
   mobileSheetExpanded = false,
+  hasFareResult = false,
   onMapSelectPoint,
   onPinModeChange,
   onOutOfBoundsAttempt,
@@ -233,7 +235,7 @@ export function PpcMap({
       const isDesktop = window.innerWidth >= 1024;
       map.fitBounds(routeLineRef.current.getBounds(), {
         paddingTopLeft: isDesktop ? [450, 110] : [36, 134],
-        paddingBottomRight: isDesktop ? [320, 68] : [56, 330],
+        paddingBottomRight: isDesktop ? [320, 68] : [56, 250],
         maxZoom: 15,
       });
     }
@@ -459,7 +461,9 @@ export function PpcMap({
 
       {/* Map Zoom / GPS / Recenter Controls */}
       <div
-        className={`absolute right-3 bottom-[308px] z-[400] flex flex-col gap-2 transition-opacity duration-200 lg:right-4 lg:bottom-9 lg:opacity-100 lg:pointer-events-auto ${
+        className={`absolute right-3 z-[400] flex flex-col gap-2 transition-all duration-200 lg:right-4 lg:bottom-9 lg:opacity-100 lg:pointer-events-auto ${
+          hasFareResult ? 'bottom-[274px]' : 'bottom-[232px]'
+        } ${
           mobileSheetExpanded ? 'pointer-events-none opacity-0' : 'opacity-100'
         }`}
       >
@@ -504,7 +508,11 @@ export function PpcMap({
       </div>
 
       {routeSource === 'offline-estimate' && !mobileSheetExpanded && (
-        <div className="pointer-events-none absolute bottom-[312px] left-3 z-[400] lg:bottom-3 lg:left-[430px]">
+        <div
+          className={`pointer-events-none absolute left-3 z-[400] lg:bottom-3 lg:left-[430px] ${
+            hasFareResult ? 'bottom-[276px]' : 'bottom-[234px]'
+          }`}
+        >
           <span className="glass-chrome inline-block rounded-[var(--radius-pill)] px-3 py-1 text-[11px] font-semibold text-[var(--ink-primary)]">
             Offline direct-line estimate
           </span>

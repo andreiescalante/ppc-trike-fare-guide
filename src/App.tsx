@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Calculator,
   Compass,
+  Download,
   FileText,
   ShieldAlert,
   WifiOff,
@@ -43,11 +44,13 @@ import {
 import { AppearanceMenu } from './components/AppearanceMenu';
 import { BrandLogo } from './components/BrandLogo';
 import { FareCalculatorView } from './components/FareCalculatorView';
+import { InstallAppModal } from './components/InstallAppModal';
 import { type SelectedPoint } from './components/PpcMap';
 import { ReportView } from './components/ReportView';
 import { RoutesAndCommuteView } from './components/RoutesAndCommuteView';
 import { SplashScreen } from './components/SplashScreen';
 import { TariffView } from './components/TariffView';
+import { usePwaInstall } from './lib/pwaInstall';
 
 type AppTab = 'fare' | 'routes' | 'tariff' | 'report';
 
@@ -85,6 +88,21 @@ export function App() {
   const [passengers, setPassengers] = useState(1);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [installModalOpen, setInstallModalOpen] = useState(false);
+  const { isInstalled, isIos, triggerInstall } = usePwaInstall();
+
+  const handleInstallClick = async () => {
+    const result = await triggerInstall();
+    if (result === 'manual') {
+      setInstallModalOpen(true);
+    } else if (result === 'accepted') {
+      setToastMessage(
+        language === 'taglish'
+          ? 'Ina-install na ang ppc trike. sa iyong device!'
+          : 'Installing ppc trike. on your device!'
+      );
+    }
+  };
 
   useEffect(() => {
     applyMetaColorScheme(scheme);
@@ -372,7 +390,7 @@ export function App() {
             })}
           </nav>
 
-          {/* Offline Indicator (only when actually offline) + Display/Language/Map Settings */}
+          {/* Offline Indicator (only when offline) + Install App + Display/Language/Map Settings */}
           <div className="flex shrink-0 items-center gap-1.5">
             {!isOnline && (
               <span
@@ -387,13 +405,28 @@ export function App() {
               </span>
             )}
 
+            {!isInstalled && (
+              <button
+                type="button"
+                onClick={handleInstallClick}
+                aria-label="Install app for offline use"
+                title="Install app"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2.5 text-[11px] font-bold text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] active:scale-95"
+              >
+                <Download className="h-3.5 w-3.5 shrink-0" />
+                <span>Install</span>
+              </button>
+            )}
+
             <AppearanceMenu
               scheme={scheme}
               mapStyle={mapStyle}
               language={language}
+              isInstalled={isInstalled}
               onSchemeChange={handleSchemeChange}
               onMapStyleChange={handleMapStyleChange}
               onLanguageChange={handleLanguageChange}
+              onInstallClick={handleInstallClick}
             />
           </div>
         </div>
@@ -515,6 +548,12 @@ export function App() {
           })}
         </div>
       </nav>
+      <InstallAppModal
+        open={installModalOpen}
+        isIos={isIos}
+        language={language}
+        onClose={() => setInstallModalOpen(false)}
+      />
     </div>
   );
 }

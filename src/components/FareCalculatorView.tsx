@@ -173,8 +173,10 @@ export function FareCalculatorView({
   const handleHeaderPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (dragStartYRef.current === null) return;
     const delta = e.clientY - dragStartYRef.current;
-    // Clamp live visual feedback gently
-    const clamped = Math.max(-72, Math.min(72, delta));
+    // Directional rubber-band resistance: smooth toward target state, subtle resist opposite way
+    const clamped = mobileSheetExpanded
+      ? Math.max(-16, Math.min(120, delta))
+      : Math.max(-96, Math.min(14, delta));
     setDragOffsetY(clamped);
   };
 
@@ -537,6 +539,7 @@ export function FareCalculatorView({
           fuelConfig={fuelConfig}
           selectedBracketId={selectedBracketId}
           mobileSheetExpanded={mobileSheetExpanded}
+          hasFareResult={Boolean(fareResult)}
           onMapSelectPoint={onMapSelectPoint}
           onPinModeChange={onPinModeChange}
           onOutOfBoundsAttempt={onOutOfBoundsAttempt}
@@ -547,12 +550,14 @@ export function FareCalculatorView({
       {/* MOBILE SWIPEABLE BOOKING-APP BOTTOM SHEET (< 1024px) */}
       <section
         aria-label="Mobile Tricycle Fare Booking Sheet"
-        className="booking-sheet-shadow fixed inset-x-0 z-[500] flex flex-col rounded-t-[24px] border-t border-[var(--border-hairline)] bg-[var(--bg-elevated)] lg:hidden"
+        className="booking-sheet-shadow fixed inset-x-0 z-[500] flex flex-col rounded-t-[22px] border-t border-[var(--border-hairline)] bg-[var(--bg-elevated)] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-40 after:bg-[var(--bg-elevated)] lg:hidden"
         style={{
           bottom: 'calc(61px + var(--safe-b))',
           maxHeight: mobileSheetExpanded
             ? 'calc(100dvh - 138px - var(--safe-b))'
-            : '296px',
+            : fareResult
+              ? '214px'
+              : '164px',
           transform: dragOffsetY ? `translateY(${dragOffsetY}px)` : undefined,
           transitionProperty: dragOffsetY ? 'none' : 'max-height, transform',
           transitionDuration: '260ms',
@@ -565,16 +570,16 @@ export function FareCalculatorView({
           onPointerMove={handleHeaderPointerMove}
           onPointerUp={handleHeaderPointerUp}
           onPointerCancel={handleHeaderPointerUp}
-          className="shrink-0 cursor-grab touch-none px-4 pt-2.5 pb-2 select-none active:cursor-grabbing"
+          className="shrink-0 cursor-grab touch-none px-3.5 pt-2 pb-1.5 select-none active:cursor-grabbing"
         >
           <button
             type="button"
             onClick={() => setMobileSheetExpanded((v) => !v)}
             aria-expanded={mobileSheetExpanded}
             aria-label={mobileSheetExpanded ? 'Collapse fare calculator' : 'Expand fare options'}
-            className="mx-auto mb-2 flex w-full flex-col items-center focus:outline-none"
+            className="mx-auto mb-1.5 flex w-full flex-col items-center focus:outline-none"
           >
-            <span className="h-1.5 w-11 rounded-full bg-[var(--border-hairline)]" />
+            <span className="h-1 w-10 rounded-full bg-[var(--border-hairline)]" />
           </button>
 
           <div className="flex items-center justify-between gap-2">
@@ -585,7 +590,7 @@ export function FareCalculatorView({
                 </div>
               ) : fareResult ? (
                 <div className="flex items-baseline gap-2">
-                  <span className="matrix-num text-xl font-extrabold tracking-tight text-[var(--ink-primary)]">
+                  <span className="matrix-num text-lg font-extrabold tracking-tight text-[var(--ink-primary)]">
                     {tripType === 'shared'
                       ? formatPhp(fareResult.totalSharedPhp)
                       : `₱${fareResult.specialEstimateMinPhp}–₱${fareResult.specialEstimateMaxPhp}`}
@@ -596,8 +601,8 @@ export function FareCalculatorView({
                   </span>
                 </div>
               ) : (
-                <h2 className="text-[15px] font-extrabold tracking-tight text-[var(--ink-primary)]">
-                  {isTaglish ? 'Saan ka pupunta?' : 'Where are you headed?'}
+                <h2 className="text-sm font-extrabold tracking-tight text-[var(--ink-primary)]">
+                  {isTaglish ? 'Saan ka pupunta?' : 'Where to?'}
                 </h2>
               )}
             </div>
@@ -608,7 +613,7 @@ export function FareCalculatorView({
                   type="button"
                   data-no-drag="true"
                   onClick={onClearRoute}
-                  className="rounded-lg px-2 py-1 text-[11px] font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                  className="rounded-lg px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                 >
                   Clear
                 </button>
@@ -617,7 +622,7 @@ export function FareCalculatorView({
                 type="button"
                 data-no-drag="true"
                 onClick={() => setMobileSheetExpanded((v) => !v)}
-                className="inline-flex min-h-[30px] items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 text-[11px] font-semibold text-[var(--ink-primary)]"
+                className="inline-flex min-h-[28px] items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 text-[11px] font-semibold text-[var(--ink-primary)]"
               >
                 {mobileSheetExpanded ? (
                   <>
@@ -640,17 +645,17 @@ export function FareCalculatorView({
           ref={scrollContainerRef}
           onTouchStart={handleContentTouchStart}
           onTouchEnd={handleContentTouchEnd}
-          className={`thin-scroll flex-1 space-y-3 px-4 pb-3.5 ${
-            mobileSheetExpanded ? 'overflow-y-auto overscroll-contain' : 'overflow-visible'
+          className={`thin-scroll flex-1 space-y-2 px-3.5 pb-2.5 ${
+            mobileSheetExpanded ? 'overflow-y-auto overscroll-contain pb-4' : 'overflow-visible'
           }`}
         >
           {/* Booking-Style Connected Searchable Pick-up & Drop-off Box */}
-          <div className="relative rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/65 p-2.5">
+          <div className="relative rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/65 p-2">
             <div className="flex items-stretch gap-2">
               {/* Vertical A -> B Track Indicator */}
-              <div className="flex flex-col items-center py-3" aria-hidden="true">
+              <div className="flex flex-col items-center py-2.5" aria-hidden="true">
                 <span
-                  className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9px] font-bold"
+                  className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full text-[9px] font-bold"
                   style={
                     pickup
                       ? {
@@ -667,7 +672,7 @@ export function FareCalculatorView({
                 </span>
                 <span className="my-1 w-px flex-1 border-l border-dashed border-[var(--ink-secondary)]/45" />
                 <span
-                  className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9px] font-bold"
+                  className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full text-[9px] font-bold"
                   style={
                     dropoff
                       ? {
@@ -686,7 +691,7 @@ export function FareCalculatorView({
               </div>
 
               {/* Searchable Pick-up & Drop-off Inputs */}
-              <div className="min-w-0 flex-1 space-y-2 pr-9">
+              <div className="min-w-0 flex-1 space-y-1.5 pr-8">
                 <div className="flex items-center gap-1">
                   <PlaceSearchInput
                     ariaLabel="Mobile Pick-up"
@@ -695,7 +700,7 @@ export function FareCalculatorView({
                       isTaglish ? 'Maghanap ng sakayan…' : 'Search pick-up place…'
                     }
                     language={language}
-                    compact
+                    size={mobileSheetExpanded ? 'compact' : 'xs'}
                     dropdownDirection={mobileSheetExpanded ? 'down' : 'up'}
                     onSelectPlace={(p) => onSelectPlace('pickup', p)}
                     onClear={() => onClearPoint('pickup')}
@@ -732,7 +737,7 @@ export function FareCalculatorView({
                       isTaglish ? 'Maghanap ng babaan…' : 'Search drop-off place…'
                     }
                     language={language}
-                    compact
+                    size={mobileSheetExpanded ? 'compact' : 'xs'}
                     dropdownDirection={mobileSheetExpanded ? 'down' : 'up'}
                     onSelectPlace={(p) => onSelectPlace('dropoff', p)}
                     onClear={() => onClearPoint('dropoff')}
@@ -768,7 +773,7 @@ export function FareCalculatorView({
               onClick={handleSwap}
               disabled={!hasAnyPoint}
               aria-label="Swap pick-up and drop-off"
-              className="absolute top-1/2 right-2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--ink-primary)] shadow-xs disabled:opacity-35"
+              className="absolute top-1/2 right-1.5 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--ink-primary)] shadow-xs disabled:opacity-35"
             >
               <ArrowUpDown
                 className="h-3.5 w-3.5 transition-transform duration-200"
@@ -777,45 +782,27 @@ export function FareCalculatorView({
             </button>
           </div>
 
-          {/* Peek Footer Strip (when collapsed) */}
-          {!mobileSheetExpanded && (
-            <>
-              {fareResult ? (
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setBreakdownOpen(true)}
-                    className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2.5 text-xs font-bold text-[var(--ink-primary)] shadow-xs transition hover:border-[var(--accent-primary)] active:scale-[0.98]"
-                  >
-                    <ReceiptText className="h-3.5 w-3.5 shrink-0" />
-                    <span>{isTaglish ? 'Detalye' : 'See breakdown'}</span>
-                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[var(--ink-secondary)]" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMobileSheetExpanded(true)}
-                    className="flex min-h-[42px] items-center justify-center gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 text-xs font-semibold text-[var(--ink-primary)] active:scale-[0.98]"
-                  >
-                    <span>Pax, Discount &amp; More</span>
-                    <ChevronUp className="h-3.5 w-3.5 shrink-0 text-[var(--ink-secondary)]" />
-                  </button>
-                </div>
-              ) : (
-                <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                  {quickLandmarks.map((lm) => (
-                    <button
-                      key={lm.id}
-                      type="button"
-                      onClick={() => onSelectLandmark(activePinMode, lm)}
-                      className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 text-[11px] font-semibold text-[var(--ink-primary)] active:scale-95"
-                    >
-                      <MapPin className="h-3 w-3 shrink-0 text-[var(--ink-secondary)]" />
-                      <span>{lm.name.split(' (')[0].split(' /')[0]}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </>
+          {/* Peek Footer Strip (only when fare is calculated; empty state maximizes map view) */}
+          {!mobileSheetExpanded && fareResult && (
+            <div className="grid grid-cols-2 gap-2 pt-0.5">
+              <button
+                type="button"
+                onClick={() => setBreakdownOpen(true)}
+                className="flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2.5 text-xs font-bold text-[var(--ink-primary)] shadow-xs transition hover:border-[var(--accent-primary)] active:scale-[0.98]"
+              >
+                <ReceiptText className="h-3.5 w-3.5 shrink-0" />
+                <span>{isTaglish ? 'Detalye' : 'See breakdown'}</span>
+                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[var(--ink-secondary)]" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileSheetExpanded(true)}
+                className="flex min-h-[36px] items-center justify-center gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 text-xs font-semibold text-[var(--ink-primary)] active:scale-[0.98]"
+              >
+                <span>Pax &amp; Options</span>
+                <ChevronUp className="h-3.5 w-3.5 shrink-0 text-[var(--ink-secondary)]" />
+              </button>
+            </div>
           )}
 
           {/* Full Calculator Options (when Expanded) */}

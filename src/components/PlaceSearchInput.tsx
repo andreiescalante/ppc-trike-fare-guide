@@ -16,7 +16,7 @@ interface PlaceSearchInputProps {
   language: AppLanguage;
   onlineSearch?: boolean;
   dropdownDirection?: 'down' | 'up';
-  compact?: boolean;
+  size?: 'default' | 'compact' | 'xs';
   onSelectPlace: (place: PlaceSearchResult) => void;
   onClear?: () => void;
 }
@@ -29,7 +29,7 @@ export function PlaceSearchInput({
   language,
   onlineSearch = true,
   dropdownDirection = 'down',
-  compact = false,
+  size = 'default',
   onSelectPlace,
   onClear,
 }: PlaceSearchInputProps) {
@@ -126,7 +126,7 @@ export function PlaceSearchInput({
     <div ref={rootRef} className="relative min-w-0 flex-1">
       <div
         className={`flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2.5 transition focus-within:border-[var(--accent-primary)] ${
-          compact ? 'h-[42px]' : 'h-[44px]'
+          size === 'xs' ? 'h-[36px]' : size === 'compact' ? 'h-[40px]' : 'h-[44px]'
         }`}
       >
         <Search className="h-3.5 w-3.5 shrink-0 text-[var(--ink-secondary)]" aria-hidden="true" />
