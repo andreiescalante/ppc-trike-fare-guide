@@ -1,0 +1,20 @@
+{
+  "ordinance": "City Ordinance No. 1185",
+  "overchargingOrdinance": "Section 3 of City Ordinance No. 1129",
+  "activeBracketId": "gas_70_80",
+  "overrideActive": true,
+  "effectiveDate": "2026-12-23",
+  "doeObserved": {
+    "city": "Puerto Princesa City",
+    "region": "Region IV-B (MIMAROPA)",
+    "period": "December 22–28, 2026",
+    "gasolineMinPhp": 67.9,
+    "gasolineMaxPhp": 75.91,
+    "commonPricePhp": 71.5,
+    "product": "RON 91 (RON 95 common: ₱72.50)",
+    "sourceUrl": "https://doe.gov.ph/data-and-prices/liquid-fuels/retail-pump-prices/south-luzon-pump-prices",
+    "pdfUrl": "https://d24qbtp4vooyzi.cloudfront.net/api/media/file/Region%20IV-B%20MIMAROPA%2012.28.26.pdf?prefix=dev%2Fmedia",
+    "fetchedAt": "2026-12-28T08:00:00Z"
+  },
+  "ctfrbNotice": "Report overcharging to the City Tricycle Franchising and Regulatory Board (CTFRB) at Puerto Princesa City Hall. Note the tricycle body/MTOP number, plate number, time, and route."
+}

@@ -1,0 +1,18 @@
+name: Weekly PPC Fuel Price Check
+
+on:
+  schedule:
+    # Every Wednesday at 10:00 AM PHT (02:00 UTC) after Tuesday oil price adjustments
+    - cron: '0 2 * * 3'
+  workflow_dispatch:
+
+jobs:
+  check-doe-fuel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check DOE Region IV-B Fuel Prices
+        run: node scripts/fetch-doe-fuel.mjs

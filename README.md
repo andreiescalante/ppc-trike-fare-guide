@@ -1,0 +1,43 @@
+# ppc trike. — Puerto Princesa City Trike Fare & Route Guide
+
+An independent, voluntary open-source community project by **[Christopher Andrei Escalante](https://www.facebook.com/ca.escalante2003)** to help Puerto Princesa City commuters, students, and visitors check official tricycle fares and avoid driver overcharging.
+
+## Features
+
+- **Interactive PPC-Locked Map & Road Fare Calculator:** Pick or tap any Pick-up and Drop-off inside Puerto Princesa City’s main urban/suburban service area to calculate actual road distance (via free OpenStreetMap/OSRM routing with offline fallback) and exact official fares under **City Ordinance No. 1185**.
+- **Fuel-Indexed Sliding Scale:** Supports all 6 official gasoline price brackets (`₱60–70/L` through `₱110–120/L`), 20% mandatory Student / Senior Citizen / PWD discounts, passenger counts, and Special / *Pakyaw* estimates.
+- **Transparent DOE Region IV-B Fuel Monitor:** Displays the latest observed Puerto Princesa gasoline range from the **Department of Energy (DOE) OIMB Region IV-B (MIMAROPA)** weekly monitoring portal, with a clear disclaimer that Philippine pump prices adjust weekly every Tuesday (6:00 AM PHT) rather than daily.
+- **Curated PPC Commute Guide (*Paano Pumunta?*):** Hallucination-free Taglish and English directions combining multicab/jeepney corridors, local *kanto* drop-off hubs (such as *Libis Gas Station / "Kanto ng Libis"*), and last-mile TODA tricycles.
+- **Overcharging Protection (Section 3 of City Ordinance No. 1129):** Quick reference for prohibited overcharging acts, official fines (`₱1,000` / `₱2,000` / `₱5,000`), and a copyable Fare Report Slip with live overcharge calculation.
+- **Offline-Ready PWA:** Built with Vite + React + TypeScript + Tailwind CSS + Leaflet + self-hosted Allo variable typography. Zero paid map APIs required.
+
+## Quick Start
+
+```bash
+npm install
+npm run dev
+```
+
+### Run Tests & Production Build
+
+```bash
+npm test
+npm run build
+```
+
+## Contributing (Locals & Developers Welcome!)
+
+Want to help make commuting in Puerto Princesa fairer and easier? See [CONTRIBUTING.md](./CONTRIBUTING.md) for how to:
+- Add missing **PPC landmarks, barangay nicknames (*kanto*), multicab/jeepney routes, or TODA terminals** in `src/data/ppcTransitGraph.ts`.
+- Update the weekly DOE Region IV-B fuel monitoring config in `public/data/fuel-config.json`.
+- Improve accessibility, Taglish translations, or offline PWA support.
+
+## Credits & Disclaimer
+
+- **Created by:** Christopher Andrei Escalante ([Facebook](https://www.facebook.com/ca.escalante2003))
+- **Legal Reference:** Puerto Princesa City Ordinance No. 1185 (*The New Tricycle Fare Ordinance of Puerto Princesa City of 2021*) & Section 3 of City Ordinance No. 1129 (*Prohibition to Overcharging*).
+- **Disclaimer:** This is an independent, voluntary community guide—not an official government portal. Always verify posted CTFRB fare matrices inside tricycles and agree on chartered/special (*pakyaw*) fares before boarding.
+
+## License
+
+MIT License — see [LICENSE](./LICENSE).
