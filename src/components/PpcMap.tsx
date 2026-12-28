@@ -40,6 +40,7 @@ interface PpcMapProps {
   selectedBracketId: GasBracketId;
   mobileSheetExpanded?: boolean;
   hasFareResult?: boolean;
+  hasHighwayStrip?: boolean;
   onMapSelectPoint: (point: LatLngPoint) => void;
   onPinModeChange: (mode: 'pickup' | 'dropoff') => void;
   onOutOfBoundsAttempt: () => void;
@@ -93,6 +94,7 @@ export function PpcMap({
   selectedBracketId,
   mobileSheetExpanded = false,
   hasFareResult = false,
+  hasHighwayStrip = false,
   onMapSelectPoint,
   onPinModeChange,
   onOutOfBoundsAttempt,
@@ -166,12 +168,14 @@ export function PpcMap({
     mapRef.current = map;
 
     const resizeObserver = new ResizeObserver(() => {
-      map.invalidateSize();
+      if (!mapRef.current) return;
+      map.invalidateSize({ animate: false });
     });
     resizeObserver.observe(containerRef.current);
 
     return () => {
       resizeObserver.disconnect();
+      map.stop();
       map.remove();
       mapRef.current = null;
     };
@@ -254,15 +258,16 @@ export function PpcMap({
           );
       }
 
-      map.invalidateSize();
+      map.invalidateSize({ animate: false });
       const isDesktop = window.innerWidth >= 1024;
       map.fitBounds(routeLineRef.current.getBounds(), {
         paddingTopLeft: isDesktop ? [450, 110] : [36, 134],
-        paddingBottomRight: isDesktop ? [320, 68] : [56, 250],
+        paddingBottomRight: isDesktop ? [320, 68] : [56, hasHighwayStrip ? 310 : 250],
         maxZoom: 15,
+        animate: false,
       });
     }
-  }, [routeCoordinates, restrictedSegments, routeSource]);
+  }, [routeCoordinates, restrictedSegments, routeSource, hasHighwayStrip]);
 
   const handleRecenter = () => {
     mapRef.current?.setView([PPC_CENTER.lat, PPC_CENTER.lng], PPC_MAP_ZOOM.default, {
@@ -485,7 +490,11 @@ export function PpcMap({
       {/* Map Zoom / GPS / Recenter Controls */}
       <div
         className={`absolute right-3 z-[400] flex flex-col gap-2 transition-all duration-200 lg:right-4 lg:bottom-9 lg:opacity-100 lg:pointer-events-auto ${
-          hasFareResult ? 'bottom-[274px]' : 'bottom-[232px]'
+          hasHighwayStrip
+            ? 'bottom-[322px]'
+            : hasFareResult
+              ? 'bottom-[282px]'
+              : 'bottom-[232px]'
         } ${
           mobileSheetExpanded ? 'pointer-events-none opacity-0' : 'opacity-100'
         }`}
@@ -533,7 +542,11 @@ export function PpcMap({
       {routeSource === 'offline-estimate' && !mobileSheetExpanded && (
         <div
           className={`pointer-events-none absolute left-3 z-[400] lg:bottom-3 lg:left-[430px] ${
-            hasFareResult ? 'bottom-[276px]' : 'bottom-[234px]'
+            hasHighwayStrip
+              ? 'bottom-[324px]'
+              : hasFareResult
+                ? 'bottom-[284px]'
+                : 'bottom-[234px]'
           }`}
         >
           <span className="glass-chrome inline-block rounded-[var(--radius-pill)] px-3 py-1 text-[11px] font-semibold text-[var(--ink-primary)]">
@@ -545,7 +558,11 @@ export function PpcMap({
       {routeSource === 'osrm' && (restrictedSegments.length > 0 || showingDetour) && !mobileSheetExpanded && (
         <div
           className={`pointer-events-none absolute left-3 z-[400] lg:bottom-3 lg:left-[440px] ${
-            hasFareResult ? 'bottom-[276px]' : 'bottom-[234px]'
+            hasHighwayStrip
+              ? 'bottom-[324px]'
+              : hasFareResult
+                ? 'bottom-[284px]'
+                : 'bottom-[234px]'
           }`}
         >
           {showingDetour ? (

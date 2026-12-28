@@ -13,9 +13,11 @@
     <script>
       try {
         var savedScheme = localStorage.getItem('color-scheme');
-        if (savedScheme === 'dark') {
-          document.querySelector('meta[name="color-scheme"]').content = 'dark';
-        }
+        var resolvedScheme = savedScheme === 'dark' ? 'dark' : 'light';
+        document.documentElement.dataset.theme = resolvedScheme;
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta) meta.content = resolvedScheme;
+
         var savedMapStyle = localStorage.getItem('ppc-map-style');
         document.documentElement.dataset.mapStyle =
           savedMapStyle === 'monochrome' ? 'monochrome' : 'original';
@@ -34,11 +36,21 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-    <!-- Cloudflare Web Analytics -->
-    <script
-      defer
-      src="https://static.cloudflareinsights.com/beacon.min.js"
-      data-cf-beacon='{"token": "e1a6d3e715094df1b30e6c8c49e1634d"}'
-    ></script>
+    <!-- Cloudflare Web Analytics (loads only on production domain, avoids localhost CORS noise) -->
+    <script>
+      if (
+        location.hostname !== 'localhost' &&
+        location.hostname !== '127.0.0.1'
+      ) {
+        var cfScript = document.createElement('script');
+        cfScript.defer = true;
+        cfScript.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+        cfScript.setAttribute(
+          'data-cf-beacon',
+          '{"token": "e1a6d3e715094df1b30e6c8c49e1634d"}'
+        );
+        document.body.appendChild(cfScript);
+      }
+    </script>
   </body>
 </html>

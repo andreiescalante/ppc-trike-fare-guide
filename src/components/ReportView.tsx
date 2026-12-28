@@ -14,10 +14,12 @@ import {
   type FuelConfig,
 } from '../data/ordinance1185';
 import { formatPhp } from '../lib/fareCalculator';
+import type { AppLanguage } from '../lib/theme';
 import { ProjectCredits } from './ProjectCredits';
 
 interface ReportViewProps {
   fuelConfig: FuelConfig;
+  language: AppLanguage;
   lastRouteSummary: string;
   lastLegalFarePhp: number | null;
 }
@@ -25,11 +27,20 @@ interface ReportViewProps {
 const CITY_HALL_GMAPS_URL =
   'https://www.google.com/maps/search/?api=1&query=Puerto+Princesa+City+New+Green+City+Hall,+Santa+Monica,+Puerto+Princesa,+Palawan';
 
+const TAGLISH_VIOLATIONS = [
+  'Pagsingil ng mas mataas na pasahe kaysa sa itinakda ng City Ordinance No. 1185.',
+  'Pagtangging ibigay ang mandatory 20% discount para sa Senior Citizens, PWDs, at mga Estudyante.',
+  'Sapilitang pagpapabayad ng "special / pakyaw" kahit hindi naman arkila o hindi napagkasunduan bago sumakay.',
+  'Hindi pagpapaskil ng opisyal na taripa ng pasahe (Fare Matrix) sa loob ng tricycle.',
+];
+
 export function ReportView({
   fuelConfig,
+  language,
   lastRouteSummary,
   lastLegalFarePhp,
 }: ReportViewProps) {
+  const isTaglish = language === 'taglish';
   const [bodyNumber, setBodyNumber] = useState('');
   const [plateNumber, setPlateNumber] = useState('');
   const [chargedPhp, setChargedPhp] = useState('');
@@ -86,7 +97,9 @@ export function ReportView({
               Section 3 · City Ordinance No. 1129
             </span>
             <h2 className="section-heading mt-1.5">
-              Overcharging Guide &amp; Passenger Rights
+              {isTaglish
+                ? 'Gabay Laban sa Overcharging at Karapatan ng Pasahero'
+                : 'Overcharging Guide & Passenger Rights'}
             </h2>
           </div>
         </div>
@@ -106,10 +119,12 @@ export function ReportView({
             <div className="hidden sm:block absolute top-[18px] left-[calc(50%+24px)] right-[calc(-50%+24px)] border-t border-dashed border-[var(--border-hairline)]" />
             <div>
               <div className="text-xs font-bold text-[var(--ink-primary)]">
-                1. Note body &amp; plate number
+                {isTaglish ? 'Itala ang body at plate number' : 'Note body & plate number'}
               </div>
               <p className="mt-0.5 text-[11px] text-[var(--ink-secondary)]">
-                Check painted MTOP/body number on side or roof &amp; rear plate.
+                {isTaglish
+                  ? 'Tingnan ang nakapintang MTOP/body number sa gilid o bubong at plaka sa likod.'
+                  : 'Check painted MTOP/body number on side or roof & rear plate.'}
               </p>
             </div>
           </li>
@@ -121,10 +136,12 @@ export function ReportView({
             <div className="hidden sm:block absolute top-[18px] left-[calc(50%+24px)] right-[calc(-50%+24px)] border-t border-dashed border-[var(--border-hairline)]" />
             <div>
               <div className="text-xs font-bold text-[var(--ink-primary)]">
-                2. Record route &amp; fare charged
+                {isTaglish ? 'I-record ang ruta at singil' : 'Record route & fare charged'}
               </div>
               <p className="mt-0.5 text-[11px] text-[var(--ink-secondary)]">
-                Note pick-up, drop-off, time of ride, and amount requested.
+                {isTaglish
+                  ? 'Itala ang sakayan, babaan, oras ng biyahe, at halagang hiningi ng driver.'
+                  : 'Note pick-up, drop-off, time of ride, and amount requested.'}
               </p>
             </div>
           </li>
@@ -135,10 +152,12 @@ export function ReportView({
             </span>
             <div>
               <div className="text-xs font-bold text-[var(--ink-primary)]">
-                3. Submit to CTFRB / City Hall
+                {isTaglish ? 'Isumite sa CTFRB / City Hall' : 'Submit to CTFRB / City Hall'}
               </div>
               <p className="mt-0.5 text-[11px] text-[var(--ink-secondary)]">
-                Submit noted details to City Hall or CTFRB Traffic desk.
+                {isTaglish
+                  ? 'Ipaabot ang detalye sa City Hall o CTFRB Traffic desk.'
+                  : 'Submit noted details to City Hall or CTFRB Traffic desk.'}
               </p>
             </div>
           </li>
@@ -151,27 +170,34 @@ export function ReportView({
         <section className="surface-card space-y-4 lg:col-span-6 lg:p-6">
           <div>
             <h3 className="text-base font-extrabold text-[var(--ink-primary)]">
-              {ORDINANCE_1129_OVERCHARGING.heading}
+              {isTaglish
+                ? 'Pagbabawal sa Overcharging (Sec. 3, Ord. 1129)'
+                : ORDINANCE_1129_OVERCHARGING.heading}
             </h3>
             <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
-              Any of the following acts constitute overcharging and a violation under Section 3 of
-              City Ordinance No. 1129:
+              {isTaglish
+                ? 'Alinman sa mga sumusunod ay maituturing na overcharging at paglabag sa Section 3 ng City Ordinance No. 1129:'
+                : 'Any of the following acts constitute overcharging and a violation under Section 3 of City Ordinance No. 1129:'}
             </p>
           </div>
 
           <ul className="space-y-2.5 text-xs text-[var(--ink-primary)]">
-            {ORDINANCE_1129_OVERCHARGING.violations.map((v, i) => (
-              <li key={i} className="flex gap-2.5 leading-relaxed">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ink-secondary)]" />
-                <span>{v}</span>
-              </li>
-            ))}
+            {(isTaglish ? TAGLISH_VIOLATIONS : ORDINANCE_1129_OVERCHARGING.violations).map(
+              (v, i) => (
+                <li key={i} className="flex gap-2.5 leading-relaxed">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ink-secondary)]" />
+                  <span>{v}</span>
+                </li>
+              )
+            )}
           </ul>
 
           {/* Stepped Escalating Monochrome Penalty Bar Chart */}
           <div className="space-y-2 pt-2">
             <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
-              Penalties for Overcharging (Sec. 3, Ord. 1129)
+              {isTaglish
+                ? 'Mga Multa sa Overcharging (Sec. 3, Ord. 1129)'
+                : 'Penalties for Overcharging (Sec. 3, Ord. 1129)'}
             </div>
             <div className="grid grid-cols-3 items-end gap-1.5">
               <div
@@ -182,7 +208,7 @@ export function ReportView({
                 }}
               >
                 <div className="text-[10px] font-bold uppercase tracking-wide opacity-90">
-                  First Offense
+                  {isTaglish ? 'Unang Paglabag' : 'First Offense'}
                 </div>
                 <div className="matrix-num mt-0.5 text-base font-extrabold">₱1,000.00</div>
               </div>
@@ -195,7 +221,7 @@ export function ReportView({
                 }}
               >
                 <div className="text-[10px] font-bold uppercase tracking-wide opacity-90">
-                  Second Offense
+                  {isTaglish ? 'Ikalawang Paglabag' : 'Second Offense'}
                 </div>
                 <div className="matrix-num mt-0.5 text-base font-extrabold">₱2,000.00</div>
               </div>
@@ -208,11 +234,11 @@ export function ReportView({
                 }}
               >
                 <div className="text-[10px] font-bold uppercase tracking-wide opacity-90">
-                  Third Offense
+                  {isTaglish ? 'Ikatlong Paglabag' : 'Third Offense'}
                 </div>
                 <div className="matrix-num mt-0.5 text-base font-extrabold">₱5,000.00</div>
                 <span className="mt-1.5 inline-block rounded-full border border-current/25 px-2 py-0.5 text-[10px] font-semibold opacity-90">
-                  Franchise Risk
+                  {isTaglish ? 'Banta sa Prangkisa' : 'Franchise Risk'}
                 </span>
               </div>
             </div>
@@ -265,11 +291,13 @@ export function ReportView({
             <div className="flex items-center gap-2">
               <Ticket className="h-4 w-4 text-[var(--ink-primary)]" />
               <h3 className="text-base font-extrabold text-[var(--ink-primary)]">
-                Fare Report Slip
+                {isTaglish ? 'Slip ng Reklamo sa Pasahe' : 'Fare Report Slip'}
               </h3>
             </div>
             <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
-              Enter the tricycle body and plate number to prepare a copy-ready complaint note.
+              {isTaglish
+                ? 'Ilagay ang body at plate number ng tricycle para makagawa ng handang kopyahin na reklamo.'
+                : 'Enter the tricycle body and plate number to prepare a copy-ready complaint note.'}
             </p>
           </div>
 
@@ -295,7 +323,7 @@ export function ReportView({
                   type="text"
                   value={bodyNumber}
                   onChange={(e) => setBodyNumber(e.target.value.toUpperCase())}
-                  placeholder="e.g. 1428"
+                  placeholder={isTaglish ? 'hal. 1428' : 'e.g. 1428'}
                   className="plate-num tap-target w-full rounded-[var(--radius-inner)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3.5 text-[var(--ink-primary)] placeholder:text-sm placeholder:font-normal placeholder:text-[var(--ink-secondary)] focus:border-[var(--accent-primary)] focus:outline-none"
                 />
               </label>
@@ -308,7 +336,7 @@ export function ReportView({
                   type="text"
                   value={plateNumber}
                   onChange={(e) => setPlateNumber(e.target.value.toUpperCase())}
-                  placeholder="e.g. 402-ABC"
+                  placeholder={isTaglish ? 'hal. 402-ABC' : 'e.g. 402-ABC'}
                   className="plate-num tap-target w-full rounded-[var(--radius-inner)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3.5 text-[var(--ink-primary)] placeholder:text-sm placeholder:font-normal placeholder:text-[var(--ink-secondary)] focus:border-[var(--accent-primary)] focus:outline-none"
                 />
               </label>
@@ -316,13 +344,13 @@ export function ReportView({
 
             <label className="block">
               <span className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
-                Route Taken
+                {isTaglish ? 'Rutang Dinaanan' : 'Route Taken'}
               </span>
               <input
                 type="text"
                 value={routeText}
                 onChange={(e) => setRouteText(e.target.value)}
-                placeholder="Pick-up → Drop-off"
+                placeholder={isTaglish ? 'Sakayan → Babaan' : 'Pick-up → Drop-off'}
                 className="tap-target w-full rounded-[var(--radius-inner)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3.5 text-sm font-medium text-[var(--ink-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
               />
             </label>
@@ -330,14 +358,14 @@ export function ReportView({
             <div className="grid grid-cols-1 items-end gap-2.5 sm:grid-cols-2">
               <label className="block">
                 <span className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
-                  Fare Charged (₱)
+                  {isTaglish ? 'Hininging Pasahe (₱)' : 'Fare Charged (₱)'}
                 </span>
                 <input
                   type="number"
                   inputMode="decimal"
                   value={chargedPhp}
                   onChange={(e) => setChargedPhp(e.target.value)}
-                  placeholder="e.g. 50"
+                  placeholder={isTaglish ? 'hal. 50' : 'e.g. 50'}
                   className="matrix-num tap-target w-full rounded-[var(--radius-inner)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3.5 text-base text-[var(--ink-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                 />
               </label>
@@ -347,11 +375,12 @@ export function ReportView({
                   {overchargeDelta !== null && overchargeDelta > 0 ? (
                     <span className="matrix-num text-xs">
                       Legal: {formatPhp(lastLegalFarePhp)} · +{formatPhp(overchargeDelta)}{' '}
-                      overcharged
+                      {isTaglish ? 'sobra' : 'overcharged'}
                     </span>
                   ) : (
                     <span className="matrix-num text-xs">
-                      Legal Fare (Ord. 1185): {formatPhp(lastLegalFarePhp)}
+                      {isTaglish ? 'Legal na Pasahe' : 'Legal Fare'} (Ord. 1185):{' '}
+                      {formatPhp(lastLegalFarePhp)}
                     </span>
                   )}
                 </div>
@@ -370,12 +399,12 @@ export function ReportView({
               {copiedReport ? (
                 <>
                   <Check className="h-4 w-4" />
-                  Report summary copied
+                  {isTaglish ? 'Nakopya na ang detalye ng reklamo' : 'Report summary copied'}
                 </>
               ) : (
                 <>
                   <Copy className="h-4 w-4" />
-                  Copy report details
+                  {isTaglish ? 'Kopyahin ang detalye ng reklamo' : 'Copy report details'}
                 </>
               )}
             </button>

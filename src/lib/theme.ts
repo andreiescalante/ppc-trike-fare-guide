@@ -23,9 +23,24 @@ export function getEffectiveScheme(): ResolvedScheme {
 }
 
 export function applyMetaColorScheme(scheme: ResolvedScheme): void {
-  const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
-  if (meta) {
-    meta.content = scheme;
+  if (typeof document !== 'undefined') {
+    const root = document.documentElement;
+    const isChanging = root.dataset.theme && root.dataset.theme !== scheme;
+    if (isChanging) {
+      root.setAttribute('data-theme-switching', 'true');
+    }
+    root.dataset.theme = scheme;
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+    if (meta) {
+      meta.content = scheme;
+    }
+    if (isChanging) {
+      // Force synchronous style flush so every transitioned button/input updates in the same frame
+      void root.offsetHeight;
+      requestAnimationFrame(() => {
+        root.removeAttribute('data-theme-switching');
+      });
+    }
   }
 }
 

@@ -352,8 +352,8 @@ export function RoutesAndCommuteView({
           ) : (
             commuteResult.plans.map((plan) => {
               const totalKm = plan.legs.reduce((sum, l) => sum + (l.distanceKm ?? 0), 0);
-              const transitLegs = plan.legs.filter((l) => l.mode !== 'walk');
-              const desktopLegs = transitLegs.length > 0 ? transitLegs : plan.legs;
+              const desktopLegs = plan.legs;
+              const hasWalkLeg = plan.legs.some((l) => l.mode === 'walk');
               const originShort = formatLandmarkLabel(commuteResult.origin)
                 .split(' /')[0]
                 .split(' (')[0];
@@ -517,7 +517,7 @@ export function RoutesAndCommuteView({
                   <div className="hidden pt-1 pb-1 sm:block">
                     <div className="flex items-start justify-between gap-3">
                       {/* Node A */}
-                      <div className="flex w-24 shrink-0 flex-col items-start gap-1">
+                      <div className="flex w-28 shrink-0 flex-col items-start gap-1">
                         <span
                           className="flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold"
                           style={{
@@ -532,9 +532,9 @@ export function RoutesAndCommuteView({
                         </span>
                       </div>
 
-                      {/* Legs on Horizontal Timeline */}
+                      {/* Legs on Horizontal Timeline (includes Walk, Multicab, and Trike legs) */}
                       {desktopLegs.map((leg, i) => (
-                        <div key={i} className="flex min-w-0 flex-1 items-start gap-3">
+                        <div key={i} className="flex min-w-0 flex-1 items-start gap-2.5">
                           <div className="flex min-w-0 flex-1 flex-col items-center pt-1">
                             <div className="mb-1 flex max-w-full items-center gap-1 text-[11px] font-semibold text-[var(--ink-secondary)]">
                               <LegModeIcon mode={leg.mode} />
@@ -542,23 +542,23 @@ export function RoutesAndCommuteView({
                             </div>
                             <div
                               className={
-                                leg.mode === 'trike' && desktopLegs.length > 1
+                                leg.mode === 'walk' || (leg.mode === 'trike' && desktopLegs.length > 1)
                                   ? 'h-1 w-full rounded-full border-t-2 border-dashed border-[var(--ink-secondary)]'
                                   : 'h-1 w-full rounded-full'
                               }
                               style={
-                                leg.mode === 'trike' && desktopLegs.length > 1
+                                leg.mode === 'walk' || (leg.mode === 'trike' && desktopLegs.length > 1)
                                   ? undefined
                                   : { background: 'var(--accent-primary)' }
                               }
                             />
                             <span className="matrix-num mt-1 text-[11px] text-[var(--ink-secondary)]">
-                              {formatPhp(leg.farePhp)}
+                              {leg.farePhp > 0 ? formatPhp(leg.farePhp) : isTaglish ? 'Lakad' : 'Walk'}
                             </span>
                           </div>
 
                           {i < desktopLegs.length - 1 && (
-                            <div className="flex w-16 shrink-0 flex-col items-center gap-1 text-center">
+                            <div className="flex w-14 shrink-0 flex-col items-center gap-1 text-center">
                               <span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-[var(--accent-primary)] bg-[var(--bg-elevated)]">
                                 <span
                                   className="h-2 w-2 rounded-full"
@@ -574,7 +574,7 @@ export function RoutesAndCommuteView({
                       ))}
 
                       {/* Node B */}
-                      <div className="flex w-24 shrink-0 flex-col items-end gap-1 text-right">
+                      <div className="flex w-28 shrink-0 flex-col items-end gap-1 text-right">
                         <span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-[var(--accent-primary)] bg-[var(--bg-elevated)] text-[11px] font-bold text-[var(--ink-primary)]">
                           B
                         </span>
@@ -588,10 +588,10 @@ export function RoutesAndCommuteView({
                   {/* Pick-up / Drop-off Main-Road Access Notes + Action Footer */}
                   <div className="flex flex-col gap-3 border-t border-[var(--border-hairline)] pt-3 sm:flex-row sm:items-end sm:justify-between">
                     <div className="space-y-1 text-xs leading-relaxed text-[var(--ink-secondary)]">
-                      {plan.pickupAccessTip && (
+                      {!hasWalkLeg && plan.pickupAccessTip && (
                         <div className="text-[var(--ink-primary)]">{plan.pickupAccessTip}</div>
                       )}
-                      {plan.dropoffAccessTip && (
+                      {!hasWalkLeg && plan.dropoffAccessTip && (
                         <div className="text-[var(--ink-primary)]">{plan.dropoffAccessTip}</div>
                       )}
                       {/* Desktop step details (mobile already shows them inline per step) */}

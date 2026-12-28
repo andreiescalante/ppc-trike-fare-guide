@@ -78,8 +78,9 @@ export function calculateOrdinance1185Fare(
   const breakdownText = `${basePart}${extraPart}${discountPart}`;
 
   const hasCentavos = Math.abs(activePerPassengerPhp - Math.round(activePerPassengerPhp)) > 0.001;
+  const perPaxSuffix = passengers > 1 ? ' / person' : '';
   const cashHint = hasCentavos
-    ? `Exact legal fare: ₱${activePerPassengerPhp.toFixed(2)} (typical cash: ₱${Math.floor(activePerPassengerPhp)}–₱${Math.ceil(activePerPassengerPhp)})`
+    ? `Exact legal fare: ₱${activePerPassengerPhp.toFixed(2)}${perPaxSuffix} (typical cash: ₱${Math.floor(activePerPassengerPhp)}–₱${Math.ceil(activePerPassengerPhp)}${perPaxSuffix})`
     : null;
 
   return {

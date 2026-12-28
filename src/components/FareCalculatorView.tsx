@@ -87,6 +87,15 @@ const QUICK_LANDMARK_IDS = [
   'san-jose-new-market',
 ] as const;
 
+const QUICK_LANDMARK_SHORT_LABELS: Record<string, string> = {
+  'robinsons-palawan': 'Robinsons Palawan',
+  'malvar-sm': 'SM City PPC',
+  baywalk: 'Baywalk',
+  'pps-airport': 'PPS Airport',
+  'psu-main': 'PSU Main',
+  'san-jose-new-market': 'San Jose Terminal',
+};
+
 export function FareCalculatorView({
   pickup,
   dropoff,
@@ -615,7 +624,9 @@ export function FareCalculatorView({
               className="flex min-h-[36px] items-center gap-1.5 truncate rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-left text-[11px] font-semibold text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)]"
             >
               <MapPin className="h-3 w-3 shrink-0 text-[var(--ink-secondary)]" />
-              <span className="truncate">{lm.name.split(' (')[0].split(' /')[0]}</span>
+              <span className="truncate">
+                {QUICK_LANDMARK_SHORT_LABELS[lm.id] ?? lm.name.split(' (')[0].split(' /')[0]}
+              </span>
             </button>
           ))}
         </div>
@@ -676,6 +687,7 @@ export function FareCalculatorView({
           selectedBracketId={selectedBracketId}
           mobileSheetExpanded={mobileSheetExpanded}
           hasFareResult={Boolean(fareResult)}
+          hasHighwayStrip={Boolean(fareResult && highwayAdvisory?.hasRestrictedHighway)}
           onMapSelectPoint={onMapSelectPoint}
           onPinModeChange={onPinModeChange}
           onOutOfBoundsAttempt={onOutOfBoundsAttempt}
@@ -735,7 +747,7 @@ export function FareCalculatorView({
                   </span>
                   <span className="truncate text-[11px] font-semibold text-[var(--ink-secondary)]">
                     {tripType === 'shared' ? 'Shared' : isTaglish ? 'Special' : 'Charter'} ·{' '}
-                    {fareResult.rawDistanceKm.toFixed(1)} km ({fareResult.billableKm} km billed)
+                    {fareResult.rawDistanceKm.toFixed(1)} km · {fareResult.billableKm} km
                   </span>
                 </div>
               ) : (

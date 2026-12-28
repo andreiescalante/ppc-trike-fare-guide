@@ -76,8 +76,8 @@
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
 
-/* Pure Obsidian Monochrome — Explicit Dark Override */
-:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+/* Pure Obsidian Monochrome — Explicit Dark Override (data-theme invalidates reliably live) */
+:root[data-theme="dark"] {
   color-scheme: dark;
   --bg-canvas: #0A0A0A;
   --bg-elevated: #141414;
@@ -116,8 +116,16 @@
   --glass-fallback-bg: #141414;
 }
 
-:root:has(> head > meta[name="color-scheme"][content="light"]) {
+:root[data-theme="light"] {
   color-scheme: light;
+}
+
+/* Prevent 150ms staggered transition flash when switching Light <-> Dark live */
+html[data-theme-switching],
+html[data-theme-switching] *,
+html[data-theme-switching] *::before,
+html[data-theme-switching] *::after {
+  transition: none !important;
 }
 
 html,

@@ -301,6 +301,7 @@ export function App() {
     setDropoff(null);
     setUseTrikeDetour(false);
     setActivePinMode('pickup');
+    setRoutePrefill((prev) => ({ originId: '', destinationId: '', key: prev.key + 1 }));
   };
 
   const handleClearSinglePoint = (kind: 'pickup' | 'dropoff') => {
@@ -379,23 +380,6 @@ export function App() {
     );
   };
 
-  const handleTabChange = (tab: AppTab) => {
-    setActiveTab(tab);
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  };
-
-  const handleOpenRouteInCalculator = (
-    origin: Landmark,
-    destination: Landmark,
-    preferDetour = false
-  ) => {
-    setPickup({ lat: origin.lat, lng: origin.lng, label: origin.name });
-    setDropoff({ lat: destination.lat, lng: destination.lng, label: destination.name });
-    setUseTrikeDetour(preferDetour);
-    setActivePinMode('dropoff');
-    handleTabChange('fare');
-  };
-
   const findNearestLandmarkId = (point: SelectedPoint | null): string => {
     if (!point) return '';
     const exact = PPC_LANDMARKS.find((l) => l.name === point.label);
@@ -412,14 +396,33 @@ export function App() {
     return bestId;
   };
 
+  const handleTabChange = (tab: AppTab) => {
+    if (tab === 'routes' && (pickup || dropoff)) {
+      const oId = findNearestLandmarkId(pickup);
+      const dId = findNearestLandmarkId(dropoff);
+      setRoutePrefill((prev) => ({
+        originId: oId,
+        destinationId: dId && dId !== oId ? dId : '',
+        key: prev.key + 1,
+      }));
+    }
+    setActiveTab(tab);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
+  const handleOpenRouteInCalculator = (
+    origin: Landmark,
+    destination: Landmark,
+    preferDetour = false
+  ) => {
+    setPickup({ lat: origin.lat, lng: origin.lng, label: origin.name });
+    setDropoff({ lat: destination.lat, lng: destination.lng, label: destination.name });
+    setUseTrikeDetour(preferDetour);
+    setActivePinMode('dropoff');
+    handleTabChange('fare');
+  };
+
   const handleOpenJeepneyRoutesFromFare = () => {
-    const oId = findNearestLandmarkId(pickup);
-    const dId = findNearestLandmarkId(dropoff);
-    setRoutePrefill((prev) => ({
-      originId: oId,
-      destinationId: dId && dId !== oId ? dId : '',
-      key: prev.key + 1,
-    }));
     handleTabChange('routes');
   };
 
@@ -446,7 +449,7 @@ export function App() {
         <div
           className={
             isFareScreen
-              ? 'glass-chrome mx-auto flex max-w-[1160px] items-center justify-between gap-2 rounded-2xl px-3 py-1.5 sm:gap-3 sm:px-4 lg:mx-0 lg:w-[760px]'
+              ? 'glass-chrome mx-auto flex max-w-[1160px] items-center justify-between gap-2 rounded-2xl px-3 py-1.5 sm:gap-3 sm:px-4 lg:mx-0 lg:w-fit lg:min-w-[810px] lg:max-w-[calc(100vw-340px)]'
               : 'desktop-glass-chrome mx-auto flex max-w-[1160px] items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-4 lg:rounded-2xl lg:py-1.5'
           }
         >
@@ -604,6 +607,7 @@ export function App() {
         {activeTab === 'report' && (
           <ReportView
             fuelConfig={fuelConfig}
+            language={language}
             lastRouteSummary={
               pickup && dropoff ? `${pickup.label} → ${dropoff.label}` : ''
             }

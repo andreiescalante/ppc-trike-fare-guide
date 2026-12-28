@@ -162,7 +162,7 @@ export function SplashScreen({ onDismiss }: SplashScreenProps) {
           </circle>
 
           {/* Geo-Projected Puerto Princesa District Labels */}
-          <g fill="currentColor" fontSize="12" fontWeight="700" opacity="0.72">
+          <g fill="currentColor" fontSize="11.5" fontWeight="700" opacity="0.45">
             <circle cx="412.6" cy="158" r="4.5" />
             <text x="424" y="161" textAnchor="start">Tagburos</text>
 
@@ -198,8 +198,14 @@ export function SplashScreen({ onDismiss }: SplashScreenProps) {
         PUERTO PRINCESA, PALAWAN
       </div>
 
-      {/* Centerpiece Zoom-In / Zoom-Out Brand Lockup */}
-      <div className="splash-brand-lockup relative z-10 flex flex-col items-center text-center">
+      {/* Centerpiece Zoom-In / Zoom-Out Brand Lockup with subtle radial legibility halo */}
+      <div
+        className="splash-brand-lockup relative z-10 flex flex-col items-center rounded-3xl px-6 py-5 text-center"
+        style={{
+          background:
+            'radial-gradient(ellipse at center, var(--bg-canvas) 52%, transparent 100%)',
+        }}
+      >
         <svg
           width="68"
           height="68"

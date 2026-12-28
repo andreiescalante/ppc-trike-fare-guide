@@ -10,7 +10,7 @@ export function BrandLogo({ onClick }: BrandLogoProps) {
     <button
       type="button"
       onClick={onClick}
-      className="group flex min-w-0 items-center gap-2.5 rounded-xl pr-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
+      className="group flex shrink-0 items-center gap-2.5 rounded-xl pr-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
       aria-label="ppc trike. — Go to Fare Calculator"
     >
       <svg
