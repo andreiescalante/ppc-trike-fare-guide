@@ -116,7 +116,7 @@ export function TariffView({
       >
         <div className="flex gap-3 p-4 sm:p-5">
           <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--ink-primary)]">
-            <PpcTrikeSharedIcon className="h-5 w-5" />
+            <PpcTrikeSharedIcon className="h-[18px] w-[18px]" />
           </span>
           <div className="space-y-1">
             <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
@@ -159,7 +159,7 @@ export function TariffView({
 
         <div className="flex gap-3 p-4 sm:p-5">
           <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--ink-primary)]">
-            <PpcTrikePrivateIcon className="h-5 w-5" />
+            <PpcTrikePrivateIcon className="h-[18px] w-[18px]" />
           </span>
           <div className="space-y-1">
             <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-secondary)]">

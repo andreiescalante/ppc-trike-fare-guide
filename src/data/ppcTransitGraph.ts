@@ -202,10 +202,10 @@ export const PPC_LANDMARKS: readonly Landmark[] = [
   {
     id: 'pps-airport',
     name: 'Puerto Princesa International Airport',
-    aliases: ['airport', 'pps', 'paliparan', 'terminal'],
+    aliases: ['airport', 'pps', 'paliparan', 'terminal', 'new airport'],
     barangay: 'San Miguel',
-    lat: 9.74534,
-    lng: 118.75555,
+    lat: 9.74624,
+    lng: 118.7506,
     type: 'transport',
     servedByCorridors: ['multicab-rizal-san-pedro'],
     servedByTodas: ['airport-toda', 'city-proper-toda'],

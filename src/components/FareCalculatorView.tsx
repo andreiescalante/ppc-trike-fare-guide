@@ -350,7 +350,7 @@ export function FareCalculatorView({
                       color: 'var(--accent-primary-ink)',
                     }}
                   >
-                    <PpcTrikeSharedIcon className="h-5 w-5" />
+                    <PpcTrikeSharedIcon className="h-[18px] w-[18px]" />
                   </span>
                   <div className="space-y-0.5">
                     <div className="text-sm font-bold text-[var(--ink-primary)]">
@@ -401,7 +401,7 @@ export function FareCalculatorView({
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--ink-primary)]">
-                    <PpcTrikePrivateIcon className="h-5 w-5" />
+                    <PpcTrikePrivateIcon className="h-[18px] w-[18px]" />
                   </span>
                   <div>
                     <div className="text-sm font-bold text-[var(--ink-primary)]">
