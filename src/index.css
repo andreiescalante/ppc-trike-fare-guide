@@ -295,19 +295,30 @@ dialog.fare-dialog[open]:where(:not([data-closing]))::backdrop {
   }
 }
 
-/* Opening Splash Screen — Fast Real PPC Road Track -> Zoom-In / Zoom-Out to Brand Lockup */
+/* Opening Splash Screen — Approved Real PPC Highway Network -> Zoom-In / Zoom-Out to Brand Lockup */
 @keyframes splashTrackSprint {
   0% {
-    stroke-dashoffset: 2200;
+    stroke-dashoffset: 1850;
     opacity: 0.35;
   }
-  72% {
+  75% {
     stroke-dashoffset: 0;
     opacity: 1;
   }
   100% {
     stroke-dashoffset: 0;
-    opacity: 0.92;
+    opacity: 0.95;
+  }
+}
+
+@keyframes splashBranchSprint {
+  0% {
+    stroke-dashoffset: 480;
+    opacity: 0.25;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
   }
 }
 
@@ -316,17 +327,17 @@ dialog.fare-dialog[open]:where(:not([data-closing]))::backdrop {
     transform: scale(0.95);
     opacity: 0;
   }
-  15% {
+  16% {
     transform: scale(1);
     opacity: 1;
   }
-  56% {
-    transform: scale(1.18);
+  58% {
+    transform: scale(1.16);
     opacity: 0.95;
   }
   100% {
-    transform: scale(0.94);
-    opacity: 0.16;
+    transform: scale(0.96);
+    opacity: 0.2;
   }
 }
 
@@ -335,7 +346,7 @@ dialog.fare-dialog[open]:where(:not([data-closing]))::backdrop {
     opacity: 0;
     transform: scale(0.88) translateY(8px);
   }
-  58% {
+  60% {
     opacity: 1;
     transform: scale(1.03) translateY(0);
   }
@@ -378,42 +389,42 @@ dialog.fare-dialog[open]:where(:not([data-closing]))::backdrop {
 }
 
 .splash-track-stage {
-  animation: splashTrackCameraZoom 1600ms var(--ease-in-out) 60ms forwards;
+  animation: splashTrackCameraZoom 1750ms var(--ease-in-out) 60ms forwards;
 }
 
 .splash-track-path {
-  stroke-dasharray: 2200;
-  stroke-dashoffset: 2200;
-  animation: splashTrackSprint 960ms var(--ease-out) 80ms forwards;
+  stroke-dasharray: 1850;
+  stroke-dashoffset: 1850;
+  animation: splashTrackSprint 1050ms var(--ease-out) 80ms forwards;
 }
 
 .splash-track-subpath {
-  stroke-dasharray: 600;
-  stroke-dashoffset: 600;
-  animation: splashTrackSprint 820ms var(--ease-out) 260ms forwards;
+  stroke-dasharray: 480;
+  stroke-dashoffset: 480;
+  animation: splashBranchSprint 820ms var(--ease-out) 240ms forwards;
 }
 
 .splash-brand-lockup {
   opacity: 0;
-  animation: splashBrandZoomReveal 680ms var(--ease-out) 920ms forwards;
+  animation: splashBrandZoomReveal 680ms var(--ease-out) 1050ms forwards;
 }
 
 .splash-mark-path {
   stroke-dasharray: 140;
   stroke-dashoffset: 140;
-  animation: splashMarkDraw 520ms var(--ease-out) 1040ms forwards;
+  animation: splashMarkDraw 520ms var(--ease-out) 1150ms forwards;
 }
 
 .splash-subtext {
   opacity: 0;
-  animation: splashFadeUp 380ms var(--ease-out) 1280ms forwards;
+  animation: splashFadeUp 380ms var(--ease-out) 1360ms forwards;
 }
 
 .splash-tap-hint {
   opacity: 0;
   animation:
-    splashFadeUp 380ms var(--ease-out) 1360ms forwards,
-    splashTapBreathe 2400ms var(--ease-in-out) 1850ms infinite;
+    splashFadeUp 380ms var(--ease-out) 1440ms forwards,
+    splashTapBreathe 2400ms var(--ease-in-out) 1900ms infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

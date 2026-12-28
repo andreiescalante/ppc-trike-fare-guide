@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="90 80 500 620" fill="none">
+  <defs>
+    <pattern id="ppc-map-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#111111" stroke-opacity="0.055" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect x="90" y="80" width="500" height="620" rx="20" fill="#F7F7F7"/>
+  <rect x="90" y="80" width="500" height="620" rx="20" fill="url(#ppc-map-grid)"/>
+
+  <!-- 1. Puerto Princesa South Road -> Tiniguiban -> San Pedro -> Puerto Princesa North Road -->
+  <path
+    d="M 149 681.7 L 148.5 670.2 L 148.2 658.9 L 145.4 640.7 L 143.5 630.2 L 136.6 620.6 L 124.4 594.6 L 118 581.1 L 117.7 563.1 L 117.2 537 L 116.9 526.8 L 128.3 492.3 L 133.9 475 L 138.5 461.3 L 142.6 440.9 L 146.5 425.3 L 156.2 400.9 L 178.4 375.8 L 185.7 366 L 195.6 355.2 L 200.3 347.5 L 212 349.4 L 225.2 352 L 237.9 362.5 L 253 374.3 L 268.8 376.5 L 287.8 377.4 L 312.4 376.8 L 328.4 370 L 346.4 361.6 L 354.7 358.5 L 369.3 357.9 L 380.1 362.2 L 395.9 372.9 L 405.6 379.2 L 409.8 387.1 L 413.2 400.1 L 415.5 421 L 416.9 430.7 L 420.8 440.1 L 422.2 445 L 420.6 459.8 L 422.9 478.2 L 424.7 496.4 L 425.7 506.8 L 431.8 514.7 L 442.8 522.9 L 454.8 529.7 L 466.1 535.6 L 468.3 527.8 L 469.1 509.1 L 470.6 486.1 L 472 461.2 L 473.4 439.4 L 475.1 411.8 L 475.8 388.5 L 476.3 364.3 L 477.5 343.2 L 474.5 333.2 L 468 317.2 L 461.7 301.8 L 455.6 287 L 453.5 265.1 L 451.9 245.5 L 448.6 232.2 L 439.4 212.8 L 430.9 195.5 L 421.9 177.1 L 415.5 163.8 L 410 152.8 L 415.8 127.3 L 420.7 110.6 L 425.9 92.3 L 422.3 71.4"
+    stroke="#111111"
+    stroke-width="4.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- 2. Irawan-Tagburos Bypass -->
+  <path
+    d="M 412.6 158 L 408 157.5 L 396.4 168.5 L 388.1 179.3 L 376.2 188 L 362.5 191.5 L 355.3 197.5 L 350.8 198.3 L 341.2 195.1 L 326.3 196.7 L 306 199.1 L 291.5 206.4 L 278.7 212.2 L 268 219.3 L 264.2 227.1 L 261.8 243.5 L 260.3 259.9 L 256.2 269.3 L 249.2 282.4 L 240.5 295 L 229.8 306.3 L 218.8 317.6 L 213.3 323.5 L 213.5 335.7 L 215.4 349.9"
+    stroke="#111111"
+    stroke-width="3.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- 3. San Pedro -> Junction 1 -> Airport / Rizal -->
+  <path
+    d="M 467.8 537.1 L 467.1 553.7 L 469.4 569.7 L 467.8 579.7 L 470 593.5 L 470.5 613 L 466.6 623.1 L 460.4 633.4 L 455 642.5 L 448.9 657.4"
+    stroke="#111111"
+    stroke-width="4.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- 4. Malvar Street -->
+  <path
+    d="M 377.4 644.3 L 391.1 644.9 L 410 645.6 L 418 644.2 L 425.6 639.7 L 435 631.7 L 445.6 621.4 L 454.7 612.2 L 466.4 600.4 L 469.7 596.9"
+    stroke="#111111"
+    stroke-width="3.4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- 5. Rizal Avenue -->
+  <path
+    d="M 448.9 657.4 L 434.3 656.6 L 414 655.5 L 395.5 654.5 L 376.9 653.6"
+    stroke="#111111"
+    stroke-width="3.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <g fill="#111111" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700">
+    <circle cx="412.6" cy="158" r="4.5"/>
+    <text x="424" y="161" text-anchor="start">Tagburos</text>
+    <circle cx="215.4" cy="349.9" r="4.5"/>
+    <text x="196" y="346" text-anchor="end">Irawan</text>
+    <circle cx="312.4" cy="376.8" r="4"/>
+    <text x="312" y="362" text-anchor="middle">Sicsican</text>
+    <circle cx="415.5" cy="421" r="4.5"/>
+    <text x="400" y="425" text-anchor="end">Santa Monica</text>
+    <circle cx="425.7" cy="506.8" r="4"/>
+    <text x="412" y="512" text-anchor="end">Tiniguiban</text>
+    <circle cx="472" cy="461.2" r="4.5"/>
+    <text x="484" y="465" text-anchor="start">San Manuel</text>
+    <circle cx="468.3" cy="553.7" r="4.5"/>
+    <text x="480" y="558" text-anchor="start">San Pedro</text>
+    <circle cx="377" cy="649" r="4.5"/>
+    <text x="364" y="653" text-anchor="end">Baywalk</text>
+    <circle cx="448.9" cy="657.4" r="4.5"/>
+    <text x="462" y="661" text-anchor="start">Rizal / Airport</text>
+  </g>
+</svg>
