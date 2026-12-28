@@ -33,6 +33,7 @@ interface PpcMapProps {
   dropoff: SelectedPoint | null;
   activePinMode: 'pickup' | 'dropoff';
   routeCoordinates: [number, number][];
+  restrictedSegments?: [number, number][][];
   routeSource: 'osrm' | 'offline-estimate' | null;
   fuelConfig: FuelConfig;
   selectedBracketId: GasBracketId;
@@ -84,6 +85,7 @@ export function PpcMap({
   dropoff,
   activePinMode,
   routeCoordinates,
+  restrictedSegments = [],
   routeSource,
   fuelConfig,
   selectedBracketId,
@@ -99,6 +101,7 @@ export function PpcMap({
   const pickupMarkerRef = useRef<L.Marker | null>(null);
   const dropoffMarkerRef = useRef<L.Marker | null>(null);
   const routeLineRef = useRef<L.Polyline | null>(null);
+  const restrictedLinesRef = useRef<L.Polyline[]>([]);
 
   const [mobileFuelOpen, setMobileFuelOpen] = useState(false);
 
@@ -214,22 +217,40 @@ export function PpcMap({
     }
   }, [dropoff]);
 
-  // Sync road-following route polyline framed cleanly around desktop sidebar / mobile booking sheet
+  // Sync road-following route polyline + dashed monochrome overlay for restricted National Highways
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     routeLineRef.current?.remove();
     routeLineRef.current = null;
+    restrictedLinesRef.current.forEach((line) => line.remove());
+    restrictedLinesRef.current = [];
+
     if (routeCoordinates.length >= 2) {
       const isOffline = routeSource === 'offline-estimate';
       routeLineRef.current = L.polyline(routeCoordinates, {
         color: isOffline ? '#525252' : '#111111',
-        weight: isOffline ? 3.5 : 5,
+        weight: isOffline ? 3.5 : 5.5,
         opacity: 0.92,
         dashArray: isOffline ? '8 8' : undefined,
         lineJoin: 'round',
         lineCap: 'round',
       }).addTo(map);
+
+      if (!isOffline && restrictedSegments.length > 0) {
+        restrictedLinesRef.current = restrictedSegments
+          .filter((seg) => seg.length >= 2)
+          .map((seg) =>
+            L.polyline(seg, {
+              color: '#FFFFFF',
+              weight: 2.5,
+              opacity: 0.95,
+              dashArray: '6 8',
+              lineJoin: 'round',
+              lineCap: 'round',
+            }).addTo(map)
+          );
+      }
 
       map.invalidateSize();
       const isDesktop = window.innerWidth >= 1024;
@@ -239,7 +260,7 @@ export function PpcMap({
         maxZoom: 15,
       });
     }
-  }, [routeCoordinates, routeSource]);
+  }, [routeCoordinates, restrictedSegments, routeSource]);
 
   const handleRecenter = () => {
     mapRef.current?.setView([PPC_CENTER.lat, PPC_CENTER.lng], PPC_MAP_ZOOM.default, {
@@ -515,6 +536,21 @@ export function PpcMap({
         >
           <span className="glass-chrome inline-block rounded-[var(--radius-pill)] px-3 py-1 text-[11px] font-semibold text-[var(--ink-primary)]">
             Offline direct-line estimate
+          </span>
+        </div>
+      )}
+
+      {routeSource === 'osrm' && restrictedSegments.length > 0 && !mobileSheetExpanded && (
+        <div
+          className={`pointer-events-none absolute left-3 z-[400] lg:bottom-3 lg:left-[440px] ${
+            hasFareResult ? 'bottom-[276px]' : 'bottom-[234px]'
+          }`}
+        >
+          <span className="glass-chrome inline-flex items-center gap-2 rounded-[var(--radius-pill)] px-3 py-1 text-[11px] font-semibold text-[var(--ink-primary)]">
+            <span className="inline-flex h-2 w-6 items-center overflow-hidden rounded-full bg-[#111111] px-0.5">
+              <span className="h-[2px] w-full border-t-2 border-dashed border-white" />
+            </span>
+            <span>National Hwy · Jeep / Multicab</span>
           </span>
         </div>
       )}

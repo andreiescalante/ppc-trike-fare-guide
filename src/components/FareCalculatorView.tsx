@@ -1,7 +1,10 @@
 import { useRef, useState } from 'react';
 import {
+  AlertTriangle,
+  ArrowRight,
   ArrowUpDown,
   ArrowUpRight,
+  Bus,
   Check,
   ChevronDown,
   ChevronUp,
@@ -28,6 +31,7 @@ import {
   type TripType,
 } from '../lib/fareCalculator';
 import type { PlaceSearchResult } from '../lib/geocodingService';
+import type { HighwayAdvisory } from '../lib/highwayRules';
 import type { AppLanguage } from '../lib/theme';
 import { FareBreakdownDialog } from './FareBreakdownDialog';
 import { PlaceSearchInput } from './PlaceSearchInput';
@@ -40,6 +44,7 @@ interface FareCalculatorViewProps {
   dropoff: SelectedPoint | null;
   activePinMode: 'pickup' | 'dropoff';
   routeCoordinates: [number, number][];
+  highwayAdvisory: HighwayAdvisory | null;
   routeSource: 'osrm' | 'offline-estimate' | null;
   durationMin: number | null;
   isRouting: boolean;
@@ -65,6 +70,7 @@ interface FareCalculatorViewProps {
   onPassengersChange: (count: number) => void;
   onBracketChange: (id: GasBracketId) => void;
   onOpenTariff: () => void;
+  onOpenJeepneyRoutes: () => void;
 }
 
 const QUICK_LANDMARK_IDS = [
@@ -81,6 +87,7 @@ export function FareCalculatorView({
   dropoff,
   activePinMode,
   routeCoordinates,
+  highwayAdvisory,
   routeSource,
   durationMin,
   isRouting,
@@ -106,6 +113,7 @@ export function FareCalculatorView({
   onPassengersChange,
   onBracketChange,
   onOpenTariff,
+  onOpenJeepneyRoutes,
 }: FareCalculatorViewProps) {
   const isTaglish = language === 'taglish';
 
@@ -421,6 +429,71 @@ export function FareCalculatorView({
                 </div>
               </div>
             </button>
+
+            {/* National Highway Tricycle Ban Advisory (DILG MC 2020-036 / City Ord. 1043) */}
+            {highwayAdvisory?.hasRestrictedHighway && (
+              <div
+                role="note"
+                className="rounded-[14px] border border-[var(--accent-primary)]/35 bg-[var(--bg-subtle)] p-3 text-left"
+              >
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ink-primary)]" />
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs font-extrabold text-[var(--ink-primary)]">
+                        {isTaglish
+                          ? 'Bawal ang Trike sa National Highway'
+                          : 'National Highway — No Commuter Trikes'}
+                      </span>
+                      <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[var(--ink-secondary)]">
+                        DILG MC 2020-036
+                      </span>
+                    </div>
+                    <p className="text-[11px] leading-snug text-[var(--ink-secondary)]">
+                      {isTaglish ? (
+                        <>
+                          Dumadaan ito sa{' '}
+                          <strong className="text-[var(--ink-primary)]">
+                            {highwayAdvisory.restrictedRoadNames.join(' & ')}
+                          </strong>{' '}
+                          (~{highwayAdvisory.restrictedDistanceKm} km). Mas mainam sumakay ng{' '}
+                          <strong className="text-[var(--ink-primary)]">Multicab o Jeepney</strong>{' '}
+                          (₱13–₱15), o dadaan ang tricycle sa mga loobang kalsada (maaaring mas
+                          mahaba o special/pakyaw).
+                        </>
+                      ) : (
+                        <>
+                          This route uses{' '}
+                          <strong className="text-[var(--ink-primary)]">
+                            {highwayAdvisory.restrictedRoadNames.join(' & ')}
+                          </strong>{' '}
+                          (~{highwayAdvisory.restrictedDistanceKm} km), where commuter tricycles
+                          cannot cruise. Take a{' '}
+                          <strong className="text-[var(--ink-primary)]">Multicab or Jeepney</strong>{' '}
+                          (~₱13–₱15), or expect a tricycle to reroute via inner side roads / private
+                          charter.
+                        </>
+                      )}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={onOpenJeepneyRoutes}
+                      className="mt-1 inline-flex min-h-[32px] items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-bold transition"
+                      style={{
+                        background: 'var(--accent-primary)',
+                        color: 'var(--accent-primary-ink)',
+                      }}
+                    >
+                      <Bus className="h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        {isTaglish ? 'Tingnan ang Multicab / Jeep Route' : 'See Multicab / Jeepney Route'}
+                      </span>
+                      <ArrowRight className="h-3 w-3 shrink-0" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </>
         )}
       </div>
@@ -534,6 +607,7 @@ export function FareCalculatorView({
           dropoff={dropoff}
           activePinMode={activePinMode}
           routeCoordinates={routeCoordinates}
+          restrictedSegments={highwayAdvisory?.restrictedSegments ?? []}
           routeSource={routeSource}
           fuelConfig={fuelConfig}
           selectedBracketId={selectedBracketId}
@@ -555,7 +629,9 @@ export function FareCalculatorView({
           maxHeight: mobileSheetExpanded
             ? 'calc(100dvh - 138px - var(--safe-b))'
             : fareResult
-              ? '214px'
+              ? highwayAdvisory?.hasRestrictedHighway
+                ? '252px'
+                : '214px'
               : '164px',
           transform: dragOffsetY ? `translateY(${dragOffsetY}px)` : undefined,
           transitionProperty: dragOffsetY ? 'none' : 'max-height, transform',
@@ -783,24 +859,45 @@ export function FareCalculatorView({
 
           {/* Peek Footer Strip (only when fare is calculated; empty state maximizes map view) */}
           {!mobileSheetExpanded && fareResult && (
-            <div className="grid grid-cols-2 gap-2 pt-0.5">
-              <button
-                type="button"
-                onClick={() => setBreakdownOpen(true)}
-                className="flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2.5 text-xs font-bold text-[var(--ink-primary)] shadow-xs transition hover:border-[var(--accent-primary)] active:scale-[0.98]"
-              >
-                <ReceiptText className="h-3.5 w-3.5 shrink-0" />
-                <span>{isTaglish ? 'Detalye' : 'See breakdown'}</span>
-                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[var(--ink-secondary)]" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setMobileSheetExpanded(true)}
-                className="flex min-h-[36px] items-center justify-center gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 text-xs font-semibold text-[var(--ink-primary)] active:scale-[0.98]"
-              >
-                <span>Pax &amp; Options</span>
-                <ChevronUp className="h-3.5 w-3.5 shrink-0 text-[var(--ink-secondary)]" />
-              </button>
+            <div className="space-y-1.5 pt-0.5">
+              {highwayAdvisory?.hasRestrictedHighway && (
+                <button
+                  type="button"
+                  onClick={onOpenJeepneyRoutes}
+                  className="flex min-h-[32px] w-full items-center justify-between gap-2 rounded-xl border border-[var(--accent-primary)]/30 bg-[var(--bg-subtle)] px-2.5 py-1 text-left text-[11px] font-bold text-[var(--ink-primary)]"
+                >
+                  <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">
+                      {isTaglish
+                        ? 'National Hwy · Mas ok ang Multicab/Jeep'
+                        : 'National Hwy · Jeep / Multicab advised'}
+                    </span>
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-0.5 underline">
+                    Routes <ArrowRight className="h-3 w-3" />
+                  </span>
+                </button>
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setBreakdownOpen(true)}
+                  className="flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2.5 text-xs font-bold text-[var(--ink-primary)] shadow-xs transition hover:border-[var(--accent-primary)] active:scale-[0.98]"
+                >
+                  <ReceiptText className="h-3.5 w-3.5 shrink-0" />
+                  <span>{isTaglish ? 'Detalye' : 'See breakdown'}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[var(--ink-secondary)]" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobileSheetExpanded(true)}
+                  className="flex min-h-[36px] items-center justify-center gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 text-xs font-semibold text-[var(--ink-primary)] active:scale-[0.98]"
+                >
+                  <span>Pax &amp; Options</span>
+                  <ChevronUp className="h-3.5 w-3.5 shrink-0 text-[var(--ink-secondary)]" />
+                </button>
+              </div>
             </div>
           )}
 
@@ -1013,6 +1110,7 @@ export function FareCalculatorView({
         tripType={tripType}
         passengers={passengers}
         routeSource={routeSource}
+        highwayAdvisory={highwayAdvisory}
         language={language}
       />
     </div>

@@ -3,15 +3,22 @@ import {
   isWithinPpcBounds,
   type LatLngPoint,
 } from '../data/ppcBounds';
+import {
+  analyzePpcRouteHighwayRestrictions,
+  createEmptyHighwayAdvisory,
+  type HighwayAdvisory,
+  type OsrmStepLike,
+} from './highwayRules';
 
 export interface RouteResult {
   distanceKm: number;
   durationMin: number;
   coordinates: [number, number][]; // [lat, lng] road polyline for Leaflet
   source: 'osrm' | 'offline-estimate';
+  highwayAdvisory: HighwayAdvisory;
 }
 
-const ROUTE_CACHE_PREFIX = 'ppc-route-v3:';
+const ROUTE_CACHE_PREFIX = 'ppc-route-v4:';
 const ROAD_WINDING_FACTOR = 1.28;
 
 /**
@@ -44,6 +51,7 @@ export function buildOfflineRouteEstimate(
       [destination.lat, destination.lng],
     ],
     source: 'offline-estimate',
+    highwayAdvisory: createEmptyHighwayAdvisory(),
   };
 }
 
@@ -81,7 +89,6 @@ export async function snapPointToCommuterRoad(
       const waypoints = data.waypoints ?? [];
       if (data.code !== 'Ok' || waypoints.length === 0) continue;
 
-      // Prefer a named public street within 180m over an unnamed back alley/service road
       const namedRoad = waypoints.find(
         (w) => Boolean(w.name && w.name.trim().length > 0) && w.distance <= 180
       );
@@ -110,7 +117,7 @@ async function queryOsrmEndpoint(
   destination: LatLngPoint,
   signal?: AbortSignal
 ): Promise<RouteResult | null> {
-  const url = `${base}/route/v1/driving/${origin.lng},${origin.lat};${destination.lng},${destination.lat}?overview=full&geometries=geojson&steps=false&continue_straight=false`;
+  const url = `${base}/route/v1/driving/${origin.lng},${origin.lat};${destination.lng},${destination.lat}?overview=full&geometries=geojson&steps=true&continue_straight=false`;
 
   const timeoutController = new AbortController();
   const timeoutId = setTimeout(() => timeoutController.abort(), 7500);
@@ -127,6 +134,7 @@ async function queryOsrmEndpoint(
         distance: number;
         duration: number;
         geometry?: { coordinates?: [number, number][] };
+        legs?: Array<{ steps?: OsrmStepLike[] }>;
       }>;
     };
 
@@ -136,15 +144,17 @@ async function queryOsrmEndpoint(
       return null;
     }
 
+    const steps: OsrmStepLike[] = (route.legs ?? []).flatMap((leg) => leg.steps ?? []);
+    const highwayAdvisory = analyzePpcRouteHighwayRestrictions(steps);
+
     return {
       distanceKm: Number((route.distance / 1000).toFixed(2)),
       durationMin: Math.max(2, Math.round(route.duration / 60)),
       coordinates: coords.map(([lng, lat]) => [lat, lng]),
       source: 'osrm',
+      highwayAdvisory,
     };
   } catch (err) {
-    // If the *caller* aborted (e.g. StrictMode unmount or user picked a new pin),
-    // re-throw AbortError immediately instead of falling back to a straight line!
     if (signal?.aborted) {
       throw err;
     }
@@ -158,7 +168,7 @@ async function queryOsrmEndpoint(
 /**
  * Computes road-following street route strictly inside Puerto Princesa City bounds.
  * Queries two independent OSM OSRM road routers (with an automatic online retry) so routes
- * strictly follow real streets and never cut straight across houses or buildings while online.
+ * strictly follow real streets and detect restricted National Highway stretches.
  */
 export async function fetchPpcRoute(
   origin: LatLngPoint,
@@ -174,7 +184,7 @@ export async function fetchPpcRoute(
     const cached = sessionStorage.getItem(key);
     if (cached) {
       const parsed = JSON.parse(cached) as RouteResult;
-      if (parsed.source === 'osrm' && parsed.coordinates.length >= 2) {
+      if (parsed.source === 'osrm' && parsed.coordinates.length >= 2 && parsed.highwayAdvisory) {
         return parsed;
       }
     }

@@ -7,6 +7,7 @@ import {
   type RiderCategory,
   type TripType,
 } from '../lib/fareCalculator';
+import type { HighwayAdvisory } from '../lib/highwayRules';
 import type { AppLanguage } from '../lib/theme';
 
 interface FareBreakdownDialogProps {
@@ -19,6 +20,7 @@ interface FareBreakdownDialogProps {
   tripType: TripType;
   passengers: number;
   routeSource: 'osrm' | 'offline-estimate' | null;
+  highwayAdvisory?: HighwayAdvisory | null;
   language: AppLanguage;
 }
 
@@ -61,6 +63,7 @@ export function FareBreakdownDialog({
   tripType,
   passengers,
   routeSource,
+  highwayAdvisory,
   language,
 }: FareBreakdownDialogProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
@@ -271,6 +274,17 @@ export function FareBreakdownDialog({
               </dd>
             </div>
           </dl>
+
+          {highwayAdvisory?.hasRestrictedHighway && (
+            <p className="mt-3 rounded-[var(--radius-inner)] border border-[var(--accent-primary)]/30 bg-[var(--bg-subtle)] px-3 py-2 text-xs leading-relaxed text-[var(--ink-primary)]">
+              <strong>
+                {isTaglish ? 'Paalala sa National Highway:' : 'National Highway Notice:'}
+              </strong>{' '}
+              {isTaglish
+                ? `May ~${highwayAdvisory.restrictedDistanceKm} km sa ${highwayAdvisory.restrictedRoadNames.join(' / ')} kung saan bawal bumiyahe ang regular na tricycle (DILG MC 2020-036). Gumamit ng multicab/jeepney o inaasahang dadaan sa inner roads.`
+                : `~${highwayAdvisory.restrictedDistanceKm} km uses ${highwayAdvisory.restrictedRoadNames.join(' / ')}, where commuter tricycles are restricted (DILG MC 2020-036). Consider a multicab/jeepney or expect an inner-road detour.`}
+            </p>
+          )}
 
           {fareResult.cashHint && tripType === 'shared' && (
             <p className="surface-inner mt-3 px-3 py-2 text-xs text-[var(--ink-secondary)]">

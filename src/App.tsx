@@ -12,8 +12,12 @@ import {
   type FuelConfig,
   type GasBracketId,
 } from './data/ordinance1185';
-import { isWithinPpcBounds, type LatLngPoint } from './data/ppcBounds';
-import type { Landmark } from './data/ppcTransitGraph';
+import {
+  haversineDistanceKm,
+  isWithinPpcBounds,
+  type LatLngPoint,
+} from './data/ppcBounds';
+import { PPC_LANDMARKS, type Landmark } from './data/ppcTransitGraph';
 import {
   calculateOrdinance1185Fare,
   type RiderCategory,
@@ -93,6 +97,11 @@ export function App() {
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [installModalOpen, setInstallModalOpen] = useState(false);
+  const [routePrefill, setRoutePrefill] = useState<{
+    originId: string;
+    destinationId: string;
+    key: number;
+  }>({ originId: '', destinationId: '', key: 0 });
   const { isInstalled, isIos, triggerInstall } = usePwaInstall();
 
   const handleInstallClick = async () => {
@@ -362,6 +371,33 @@ export function App() {
     handleTabChange('fare');
   };
 
+  const findNearestLandmarkId = (point: SelectedPoint | null): string => {
+    if (!point) return '';
+    const exact = PPC_LANDMARKS.find((l) => l.name === point.label);
+    if (exact) return exact.id;
+    let bestId = '';
+    let bestKm = Number.POSITIVE_INFINITY;
+    for (const lm of PPC_LANDMARKS) {
+      const d = haversineDistanceKm(point, lm);
+      if (d < bestKm) {
+        bestKm = d;
+        bestId = lm.id;
+      }
+    }
+    return bestId;
+  };
+
+  const handleOpenJeepneyRoutesFromFare = () => {
+    const oId = findNearestLandmarkId(pickup);
+    const dId = findNearestLandmarkId(dropoff);
+    setRoutePrefill((prev) => ({
+      originId: oId,
+      destinationId: dId && dId !== oId ? dId : '',
+      key: prev.key + 1,
+    }));
+    handleTabChange('routes');
+  };
+
   const isFareScreen = activeTab === 'fare';
 
   return (
@@ -481,6 +517,7 @@ export function App() {
             dropoff={dropoff}
             activePinMode={activePinMode}
             routeCoordinates={routeResult?.coordinates ?? []}
+            highwayAdvisory={routeResult?.highwayAdvisory ?? null}
             routeSource={routeResult?.source ?? null}
             durationMin={routeResult?.durationMin ?? null}
             isRouting={isRouting}
@@ -508,14 +545,18 @@ export function App() {
             onPassengersChange={setPassengers}
             onBracketChange={setSelectedBracketId}
             onOpenTariff={() => handleTabChange('tariff')}
+            onOpenJeepneyRoutes={handleOpenJeepneyRoutesFromFare}
           />
         )}
 
         {activeTab === 'routes' && (
           <RoutesAndCommuteView
+            key={routePrefill.key}
             bracketId={selectedBracketId}
             riderCategory={riderCategory}
             language={language}
+            initialOriginId={routePrefill.originId}
+            initialDestinationId={routePrefill.destinationId}
             onLanguageChange={handleLanguageChange}
             onRiderCategoryChange={setRiderCategory}
             onOpenRouteInCalculator={handleOpenRouteInCalculator}

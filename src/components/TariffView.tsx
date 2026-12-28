@@ -50,6 +50,10 @@ export function TariffView({
           q: 'Tips para sa Airport, terminal, at mga looban na TODA',
           a: 'Sa Puerto Princesa International Airport, kung lalakad palabas sa main highway ay makakasakay ka ng regular shared (pasakay) fare imbes na special/pakyaw sa loob ng terminal. Para sa mga looban na barangay (gaya ng Libis o Baker’s Hill), mas tipid sumakay ng multicab hanggang kanto at lumipat sa lokal na TODA.',
         },
+        {
+          q: 'Saang mga kalsada bawal at pwede dumaan ang tricycle (Highway Ban)?',
+          a: 'Alinsunod sa DILG MC 2020-036 at City Ordinance No. 1043 (Tricycle Route Plan), bawal bumiyahe nang tuloy-tuloy ang tricycle sa National Highway (Puerto Princesa North Road at urban South Road mula San Pedro hanggang Robinsons, San Jose, at Tiniguiban), maliban sa mga itinalagang tawiran. Pwede ang tricycle sa Malvar Street, mga itinalagang bahagi ng Rizal Avenue, at mga loobang/secondary barangay roads. Para sa mahahabang biyahe sa highway, sumakay ng multicab o jeepney (₱13–₱15).',
+        },
       ]
     : [
         {
@@ -63,6 +67,10 @@ export function TariffView({
         {
           q: 'Airport, bus terminal, and neighborhood tricycle tips',
           a: 'At Puerto Princesa International Airport, walking outside the terminal gate to the main highway gives you access to regular shared-ride fares instead of private chartered terminal rates. For interior side-road neighborhoods (such as Libis or Baker’s Hill), taking a multicab to the nearest main-road corner and transferring to a local neighborhood tricycle stand usually avoids private charter charges.',
+        },
+        {
+          q: 'Which roads allow tricycles vs. National Highway restrictions?',
+          a: 'Under DILG Memorandum Circular No. 2020-036 and Puerto Princesa City Ordinance No. 1043 (Tricycle Route Plan), tricycles are prohibited from continuously cruising along the National Highway (Puerto Princesa North Road and urban South Road corridors past San Pedro, Robinsons, San Jose, and Tiniguiban), except for short crossings at designated intersections. Tricycles are permitted on Malvar Street, designated city-proper stretches of Rizal Avenue, and inner secondary neighborhood roads. For long highway stretches, ride a multicab or jeepney (~₱13–₱15) or expect a tricycle to reroute via secondary roads.',
         },
       ];
 

@@ -28,6 +28,8 @@ interface RoutesAndCommuteViewProps {
   bracketId: GasBracketId;
   riderCategory: RiderCategory;
   language: AppLanguage;
+  initialOriginId?: string;
+  initialDestinationId?: string;
   onLanguageChange: (lang: AppLanguage) => void;
   onRiderCategoryChange: (cat: RiderCategory) => void;
   onOpenRouteInCalculator: (origin: Landmark, destination: Landmark) => void;
@@ -72,15 +74,17 @@ export function RoutesAndCommuteView({
   bracketId,
   riderCategory,
   language,
+  initialOriginId = '',
+  initialDestinationId = '',
   onLanguageChange,
   onRiderCategoryChange,
   onOpenRouteInCalculator,
 }: RoutesAndCommuteViewProps) {
   const isTaglish = language === 'taglish';
 
-  // Start empty until user picks both Pick-up & Drop-off
-  const [originId, setOriginId] = useState<string>('');
-  const [destinationId, setDestinationId] = useState<string>('');
+  // Start empty unless pre-filled from a Fare Highway Advisory handoff
+  const [originId, setOriginId] = useState<string>(initialOriginId);
+  const [destinationId, setDestinationId] = useState<string>(initialDestinationId);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<RouteCategory>('all');
 
