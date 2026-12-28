@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://ppc-trike-fare-guide.escalante-christopherandrei.workers.dev"><strong>Live App (Cloudflare)</strong></a> ·
+  <a href="https://ppc-trike-fare-guide.pages.dev"><strong>Live App (ppc-trike-fare-guide.pages.dev)</strong></a> ·
   <a href="./CONTRIBUTING.md"><strong>Contribute Landmarks &amp; Routes</strong></a> ·
   <a href="./LICENSE"><strong>MIT License</strong></a>
 </p>
@@ -42,12 +42,12 @@ npm test
 npm run build
 ```
 
-## Deploying on Cloudflare (Workers Static Assets)
+## Deploying on Cloudflare
 
-This repository is connected directly to **Cloudflare Workers Builds** via `wrangler.jsonc` (`assets.directory: "./dist"`, `not_found_handling: "single-page-application"`):
-- **Live URL:** https://ppc-trike-fare-guide.escalante-christopherandrei.workers.dev
+- **Primary Short URL (Cloudflare Pages):** https://ppc-trike-fare-guide.pages.dev
+- **Workers Static Assets Mirror:** https://ppc-trike-fare-guide.escalante-christopherandrei.workers.dev
 - **Build command:** `npm run build`
-- **Auto-deploys:** Every push to `main` (including the Wednesday DOE fuel sync) automatically triggers a new Cloudflare build and deployment.
+- **Auto-deploys:** Every push to `main` (including the Wednesday DOE fuel sync) automatically builds and deploys.
 
 ### Automated Weekly DOE Fuel Updates (GitHub Actions)
 Every **Wednesday at 10:00 AM PHT**, `.github/workflows/weekly-fuel-check.yml` automatically:
