@@ -29,7 +29,7 @@ export interface RouteResult {
   trikeDetour?: TrikeDetourRoute | null;
 }
 
-const ROUTE_CACHE_PREFIX = 'ppc-route-v5:';
+const ROUTE_CACHE_PREFIX = 'ppc-route-v6:';
 const ROAD_WINDING_FACTOR = 1.28;
 
 /**
@@ -54,7 +54,7 @@ const PPC_INNER_BYPASS_CORRIDORS: ReadonlyArray<{
     id: 'san-pedro-east-inner',
     // F. Ponce de Leon Rd -> Calle Santos Lanzanas -> Libis C Factor Rd -> BM Road
     waypointsSouthToNorth: [
-      { lat: 9.7565, lng: 118.7528 },
+      { lat: 9.7592, lng: 118.7536 },
       { lat: 9.7655, lng: 118.7532 },
     ],
   },
