@@ -112,8 +112,11 @@ export function PlaceSearchInput({
           haversineDistanceKm(l, o) < 0.08
       );
     });
-    return [...localResults, ...dedupedOnline].slice(0, 10);
-  }, [localResults, onlineResults]);
+    const isBrowsingAll = !query.trim() || query === valueLabel;
+    return isBrowsingAll
+      ? localResults
+      : [...localResults, ...dedupedOnline].slice(0, 14);
+  }, [localResults, onlineResults, query, valueLabel]);
 
   const handleChoose = (place: PlaceSearchResult) => {
     onSelectPlace(place);

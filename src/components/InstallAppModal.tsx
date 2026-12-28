@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { Download, MoreVertical, PlusSquare, Share, Smartphone, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Download, MoreVertical, PlusSquare, Share, X } from 'lucide-react';
 import type { AppLanguage } from '../lib/theme';
 
 interface InstallAppModalProps {
@@ -8,6 +8,8 @@ interface InstallAppModalProps {
   language: AppLanguage;
   onClose: () => void;
 }
+
+type PlatformTab = 'android' | 'ios';
 
 export function InstallAppModal({
   open,
@@ -19,6 +21,7 @@ export function InstallAppModal({
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
+  const [platform, setPlatform] = useState<PlatformTab>(() => (isIos ? 'ios' : 'android'));
   const isTaglish = language === 'taglish';
 
   useEffect(() => {
@@ -26,11 +29,12 @@ export function InstallAppModal({
     if (!dialog) return;
 
     if (open && !dialog.open) {
+      setPlatform(isIos ? 'ios' : 'android');
       dialog.showModal();
     } else if (!open && dialog.open) {
       dialog.close();
     }
-  }, [open]);
+  }, [open, isIos]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -49,19 +53,14 @@ export function InstallAppModal({
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <span
-            className="badge-pill inline-flex items-center gap-1 border border-[var(--border-hairline)] px-2.5 py-0.5"
-            style={{
-              background: 'var(--accent-primary-soft)',
-              color: 'var(--ink-primary)',
-            }}
-          >
-            <Smartphone className="h-3.5 w-3.5" />
-            Offline App (PWA)
-          </span>
-          <h2 id="install-app-title" className="section-heading mt-1.5">
+          <h2 id="install-app-title" className="section-heading">
             {isTaglish ? 'I-install ang ppc trike.' : 'Install ppc trike.'}
           </h2>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">
+            {isTaglish
+              ? 'Idagdag sa Home Screen ng iyong phone para mabilis mabuksan kahit walang internet.'
+              : 'Add this guide to your Home Screen for quick full-screen access anytime.'}
+          </p>
         </div>
 
         <button
@@ -71,20 +70,56 @@ export function InstallAppModal({
             onClose();
           }}
           aria-label="Close install instructions"
-          className="tap-target flex items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]"
+          className="tap-target flex shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-primary)]"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      <p className="mt-2 text-xs leading-relaxed text-[var(--ink-secondary)]">
-        {isTaglish
-          ? 'Idagdag sa Home Screen ng iyong phone para gumana nang mabilis kahit walang mobile data o Wi-Fi.'
-          : 'Add this guide to your Home Screen for full-screen access and instant offline tricycle fare lookups without mobile data.'}
-      </p>
+      {/* Platform Switcher — Both Android & iPhone supported clearly */}
+      <div
+        className="surface-inner mt-4 grid grid-cols-2 gap-1 p-1"
+        role="tablist"
+        aria-label="Choose your device"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={platform === 'android'}
+          onClick={() => setPlatform('android')}
+          className="min-h-[36px] rounded-[10px] text-xs font-semibold transition"
+          style={
+            platform === 'android'
+              ? {
+                  background: 'var(--accent-primary)',
+                  color: 'var(--accent-primary-ink)',
+                }
+              : { color: 'var(--ink-secondary)' }
+          }
+        >
+          Android / Chrome
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={platform === 'ios'}
+          onClick={() => setPlatform('ios')}
+          className="min-h-[36px] rounded-[10px] text-xs font-semibold transition"
+          style={
+            platform === 'ios'
+              ? {
+                  background: 'var(--accent-primary)',
+                  color: 'var(--accent-primary-ink)',
+                }
+              : { color: 'var(--ink-secondary)' }
+          }
+        >
+          iPhone / Safari
+        </button>
+      </div>
 
-      <ol className="mt-4 space-y-2.5 text-xs text-[var(--ink-primary)]">
-        {isIos ? (
+      <ol className="mt-3.5 space-y-2.5 text-xs text-[var(--ink-primary)]">
+        {platform === 'ios' ? (
           <>
             <li className="surface-inner flex items-start gap-2.5 p-3">
               <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent-primary)] text-[11px] font-bold text-[var(--accent-primary-ink)]">
@@ -94,12 +129,13 @@ export function InstallAppModal({
                 {isTaglish ? (
                   <>
                     Pindutin ang <strong>Share</strong> icon{' '}
-                    <Share className="inline h-3.5 w-3.5 align-text-bottom" /> sa ibaba ng Safari.
+                    <Share className="inline h-3.5 w-3.5 align-text-bottom" /> sa ibaba ng iyong
+                    browser.
                   </>
                 ) : (
                   <>
                     Tap the <strong>Share</strong> button{' '}
-                    <Share className="inline h-3.5 w-3.5 align-text-bottom" /> in Safari’s bottom
+                    <Share className="inline h-3.5 w-3.5 align-text-bottom" /> in your browser
                     toolbar.
                   </>
                 )}
@@ -114,7 +150,8 @@ export function InstallAppModal({
                   <>
                     Mag-scroll pababa at pindutin ang{' '}
                     <strong>Add to Home Screen</strong>{' '}
-                    <PlusSquare className="inline h-3.5 w-3.5 align-text-bottom" />.
+                    <PlusSquare className="inline h-3.5 w-3.5 align-text-bottom" />, tapos{' '}
+                    <strong>Add</strong>.
                   </>
                 ) : (
                   <>
@@ -141,9 +178,9 @@ export function InstallAppModal({
                   </>
                 ) : (
                   <>
-                    Open your browser menu{' '}
+                    Tap your browser menu{' '}
                     <MoreVertical className="inline h-3.5 w-3.5 align-text-bottom" /> in the
-                    top-right corner (or address bar install icon on desktop).
+                    top-right corner (Chrome, Edge, or Brave).
                   </>
                 )}
               </div>
@@ -161,7 +198,8 @@ export function InstallAppModal({
                 ) : (
                   <>
                     Select <strong>Install app</strong> or <strong>Add to Home screen</strong>{' '}
-                    <Download className="inline h-3.5 w-3.5 align-text-bottom" /> to install.
+                    <Download className="inline h-3.5 w-3.5 align-text-bottom" /> to save it on your
+                    phone.
                   </>
                 )}
               </div>

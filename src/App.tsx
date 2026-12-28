@@ -422,11 +422,9 @@ export function App() {
               scheme={scheme}
               mapStyle={mapStyle}
               language={language}
-              isInstalled={isInstalled}
               onSchemeChange={handleSchemeChange}
               onMapStyleChange={handleMapStyleChange}
               onLanguageChange={handleLanguageChange}
-              onInstallClick={handleInstallClick}
             />
           </div>
         </div>

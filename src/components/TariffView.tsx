@@ -1,11 +1,9 @@
 import { useState } from 'react';
 import {
-  CarFront,
   ChevronDown,
   ExternalLink,
   Fuel,
   Percent,
-  ShieldCheck,
 } from 'lucide-react';
 import {
   GAS_BRACKETS,
@@ -16,6 +14,7 @@ import {
 } from '../data/ordinance1185';
 import { calculateOrdinance1185Fare } from '../lib/fareCalculator';
 import type { AppLanguage } from '../lib/theme';
+import { PpcTrikePrivateIcon, PpcTrikeSharedIcon } from './PpcTrikeIcons';
 import { ProjectCredits } from './ProjectCredits';
 
 interface TariffViewProps {
@@ -116,8 +115,8 @@ export function TariffView({
         aria-label="Fare rules summary"
       >
         <div className="flex gap-3 p-4 sm:p-5">
-          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--ink-primary)]">
-            <ShieldCheck className="h-4 w-4" />
+          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--ink-primary)]">
+            <PpcTrikeSharedIcon className="h-5 w-5" />
           </span>
           <div className="space-y-1">
             <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
@@ -159,8 +158,8 @@ export function TariffView({
         </div>
 
         <div className="flex gap-3 p-4 sm:p-5">
-          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--ink-primary)]">
-            <CarFront className="h-4 w-4" />
+          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--ink-primary)]">
+            <PpcTrikePrivateIcon className="h-5 w-5" />
           </span>
           <div className="space-y-1">
             <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-secondary)]">

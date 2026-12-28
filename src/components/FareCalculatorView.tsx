@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import {
   ArrowUpDown,
   ArrowUpRight,
-  CarFront,
   Check,
   ChevronDown,
   ChevronUp,
@@ -12,7 +11,6 @@ import {
   MapPin,
   ReceiptText,
   RefreshCw,
-  ShieldCheck,
   X,
 } from 'lucide-react';
 import {
@@ -34,6 +32,7 @@ import type { AppLanguage } from '../lib/theme';
 import { FareBreakdownDialog } from './FareBreakdownDialog';
 import { PlaceSearchInput } from './PlaceSearchInput';
 import { PpcMap, type SelectedPoint } from './PpcMap';
+import { PpcTrikePrivateIcon, PpcTrikeSharedIcon } from './PpcTrikeIcons';
 import { ProjectCredits } from './ProjectCredits';
 
 interface FareCalculatorViewProps {
@@ -345,13 +344,13 @@ export function FareCalculatorView({
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-start gap-2.5">
                   <span
-                    className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+                    className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
                     style={{
                       background: 'var(--accent-primary)',
                       color: 'var(--accent-primary-ink)',
                     }}
                   >
-                    <ShieldCheck className="h-4 w-4" />
+                    <PpcTrikeSharedIcon className="h-5 w-5" />
                   </span>
                   <div className="space-y-0.5">
                     <div className="text-sm font-bold text-[var(--ink-primary)]">
@@ -401,8 +400,8 @@ export function FareCalculatorView({
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--ink-primary)]">
-                    <CarFront className="h-4 w-4" />
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--ink-primary)]">
+                    <PpcTrikePrivateIcon className="h-5 w-5" />
                   </span>
                   <div>
                     <div className="text-sm font-bold text-[var(--ink-primary)]">

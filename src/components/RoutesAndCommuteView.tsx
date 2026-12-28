@@ -55,7 +55,7 @@ const POPULAR_ROUTES: readonly PopularRouteItem[] = [
   { id: 'r8', fromId: 'robinsons-palawan', toId: 'san-jose-new-market', category: 'malls', tagEn: 'Mall → Terminal', tagTaglish: 'Mall → Terminal' },
   { id: 'r9', fromId: 'san-jose-new-market', toId: 'bakers-hill', category: 'suburban', tagEn: 'Sta. Monica Stand', tagTaglish: 'Sta. Monica TODA' },
   { id: 'r10', fromId: 'rizal-ave-mendoza', toId: 'city-hall', category: 'suburban', tagEn: 'City Hall / CTFRB', tagTaglish: 'City Hall / CTFRB' },
-  { id: 'r11', fromId: 'junction-1', toId: 'bancao-bancao', category: 'suburban', tagEn: 'Balayong Park', tagTaglish: 'Balayong Park' },
+  { id: 'r11', fromId: 'rizal-ave-mendoza', toId: 'balayong-park', category: 'suburban', tagEn: 'Balayong Park', tagTaglish: 'Balayong Park' },
   { id: 'r12', fromId: 'tiniguiban-proper', toId: 'wpu-ppc', category: 'malls', tagEn: 'Campus Route', tagTaglish: 'Campus Route' },
 ] as const;
 

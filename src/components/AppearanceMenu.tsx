@@ -1,27 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
-import { Contrast, Download, Globe, Map as MapIcon, Moon, SlidersHorizontal, Sun } from 'lucide-react';
+import { Contrast, Globe, Map as MapIcon, Moon, SlidersHorizontal, Sun } from 'lucide-react';
 import type { AppLanguage, MapStyle, ResolvedScheme } from '../lib/theme';
 
 interface AppearanceMenuProps {
   scheme: ResolvedScheme;
   mapStyle: MapStyle;
   language: AppLanguage;
-  isInstalled: boolean;
   onSchemeChange: (scheme: ResolvedScheme) => void;
   onMapStyleChange: (style: MapStyle) => void;
   onLanguageChange: (language: AppLanguage) => void;
-  onInstallClick: () => void;
 }
 
 export function AppearanceMenu({
   scheme,
   mapStyle,
   language,
-  isInstalled,
   onSchemeChange,
   onMapStyleChange,
   onLanguageChange,
-  onInstallClick,
 }: AppearanceMenuProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -203,20 +199,6 @@ export function AppearanceMenu({
               </button>
             </div>
           </div>
-
-          {!isInstalled && (
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                onInstallClick();
-              }}
-              className="flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3 text-xs font-bold text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)]"
-            >
-              <Download className="h-3.5 w-3.5 shrink-0" />
-              <span>{language === 'taglish' ? 'I-install bilang App (Offline)' : 'Install Offline App'}</span>
-            </button>
-          )}
 
           <p className="border-t border-[var(--border-hairline)] pt-2 text-[10px] text-[var(--ink-secondary)]">
             {language === 'taglish'

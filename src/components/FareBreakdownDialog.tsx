@@ -206,10 +206,12 @@ export function FareBreakdownDialog({
                 {isTaglish ? 'Billed km (nearest whole)' : 'Billable km (nearest whole)'}
               </dt>
               <dd className="matrix-num text-[var(--ink-primary)]">
-                {fareResult.billableKm} km{' '}
-                <span className="text-xs font-normal text-[var(--ink-secondary)]">
-                  ({routeSource === 'offline-estimate' ? 'offline est.' : 'OSM road'})
-                </span>
+                {fareResult.billableKm} km
+                {routeSource === 'offline-estimate' && (
+                  <span className="ml-1 text-xs font-normal text-[var(--ink-secondary)]">
+                    (direct estimate)
+                  </span>
+                )}
               </dd>
             </div>
             <div className="flex items-center justify-between py-2.5">
