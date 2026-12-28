@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://ppc-trike-fare-guide.pages.dev"><strong>Live App (Cloudflare Pages)</strong></a> ·
+  <a href="https://ppc-trike-fare-guide.escalante-christopherandrei.workers.dev"><strong>Live App (Cloudflare)</strong></a> ·
   <a href="./CONTRIBUTING.md"><strong>Contribute Landmarks &amp; Routes</strong></a> ·
   <a href="./LICENSE"><strong>MIT License</strong></a>
 </p>
@@ -42,22 +42,12 @@ npm test
 npm run build
 ```
 
-## Deploying to Cloudflare Pages (Free)
+## Deploying on Cloudflare (Workers Static Assets)
 
-The Cloudflare Pages project **`ppc-trike-fare-guide`** (`https://ppc-trike-fare-guide.pages.dev`) is pre-configured with SPA routing (`public/_redirects`) and a GitHub Actions auto-deploy workflow (`.github/workflows/deploy-cloudflare-pages.yml`).
-
-### Option A — Automatic Deploy via GitHub Actions (Recommended)
-1. In Cloudflare Dashboard → **My Profile → API Tokens → Create Token**, create a token with **Account → Cloudflare Pages → Edit** permission.
-2. In GitHub → **Settings → Secrets and variables → Actions**, add:
-   - `CLOUDFLARE_API_TOKEN` — your API token
-   - `CLOUDFLARE_ACCOUNT_ID` — your Cloudflare Account ID
-3. Push to `main` (or click **Actions → Deploy to Cloudflare Pages → Run workflow**). Every push and every Wednesday DOE fuel update will auto-deploy!
-
-### Option B — Direct Local Deploy (One Command)
-```bash
-npm run build
-npx wrangler pages deploy dist --project-name=ppc-trike-fare-guide
-```
+This repository is connected directly to **Cloudflare Workers Builds** via `wrangler.jsonc` (`assets.directory: "./dist"`, `not_found_handling: "single-page-application"`):
+- **Live URL:** https://ppc-trike-fare-guide.escalante-christopherandrei.workers.dev
+- **Build command:** `npm run build`
+- **Auto-deploys:** Every push to `main` (including the Wednesday DOE fuel sync) automatically triggers a new Cloudflare build and deployment.
 
 ### Automated Weekly DOE Fuel Updates (GitHub Actions)
 Every **Wednesday at 10:00 AM PHT**, `.github/workflows/weekly-fuel-check.yml` automatically:
