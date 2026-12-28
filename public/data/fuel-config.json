@@ -2,7 +2,7 @@
   "ordinance": "City Ordinance No. 1185",
   "overchargingOrdinance": "Section 3 of City Ordinance No. 1129",
   "activeBracketId": "gas_70_80",
-  "overrideActive": true,
+  "overrideActive": false,
   "effectiveDate": "2026-12-23",
   "doeObserved": {
     "city": "Puerto Princesa City",

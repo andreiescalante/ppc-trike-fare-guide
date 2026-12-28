@@ -25,6 +25,27 @@ npm test
 npm run build
 ```
 
+## Deploying to Cloudflare Pages (Free)
+
+This project is pre-configured for **Cloudflare Pages** (including SPA routing via `public/_redirects`):
+
+1. Open **Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git**.
+2. Select `andreiescalante/ppc-trike-fare-guide`.
+3. Configure build settings:
+   - **Framework preset:** `Vite`
+   - **Production branch:** `main`
+   - **Build command:** `npm run build`
+   - **Build output directory:** `dist`
+4. Click **Save and Deploy**.
+
+### Automated Weekly DOE Fuel Updates (GitHub Actions)
+Every **Wednesday at 10:00 AM PHT**, `.github/workflows/weekly-fuel-check.yml` automatically:
+1. Fetches the latest **DOE OIMB Region IV-B (MIMAROPA)** PDF from DOE’s South Luzon Pump Prices page.
+2. Parses Puerto Princesa City’s RON 91 / RON 95 range and common price via `scripts/fetch-doe-fuel.mjs`.
+3. Updates `public/data/fuel-config.json`, runs `npm test`, and auto-commits to `main`—which automatically triggers a fresh Cloudflare Pages deploy!
+
+*(You can also trigger a manual sync anytime under **GitHub → Actions → Weekly PPC Fuel Price Sync → Run workflow**.)*
+
 ## Contributing (Locals & Developers Welcome!)
 
 Want to help make commuting in Puerto Princesa fairer and easier? See [CONTRIBUTING.md](./CONTRIBUTING.md) for how to:

@@ -179,6 +179,13 @@ export function SplashScreen({ onDismiss }: SplashScreenProps) {
         <p className="splash-subtext mt-4 max-w-xs text-xs leading-relaxed text-[var(--ink-secondary)]">
           Official tricycle fare guide under City Ordinance No. 1185 &amp; local commute assistant.
         </p>
+
+        <p className="splash-subtext mt-3 text-[11px] font-medium text-[var(--ink-secondary)]">
+          Voluntary community project by{' '}
+          <span className="font-bold text-[var(--ink-primary)]">
+            Christopher Andrei Escalante
+          </span>
+        </p>
       </div>
 
       {/* Bottom "Tap anywhere to continue" with Tap Icon on the Left */}
