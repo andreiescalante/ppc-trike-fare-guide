@@ -14,7 +14,7 @@ afterEach(() => {
 
 describe('PPC Reverse Geocoding & Friendly Pin Labels', () => {
   it('never returns raw GPS coordinates and matches nearby landmarks directly', () => {
-    const exact = getImmediateFriendlyLabel({ lat: 9.74005, lng: 118.73702 });
+    const exact = getImmediateFriendlyLabel({ lat: 9.74037, lng: 118.73704 });
     expect(exact.isExactLandmark).toBe(true);
     expect(exact.label).toContain('Mendoza Park');
 

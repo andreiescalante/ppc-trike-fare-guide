@@ -19,7 +19,11 @@ import {
   type RiderCategory,
   type TripType,
 } from './lib/fareCalculator';
-import { fetchPpcRoute, type RouteResult } from './lib/routingService';
+import {
+  fetchPpcRoute,
+  snapPointToCommuterRoad,
+  type RouteResult,
+} from './lib/routingService';
 import {
   getImmediateFriendlyLabel,
   reverseGeocodePpcPoint,
@@ -226,12 +230,37 @@ export function App() {
   };
 
   const handleSelectPlace = (kind: 'pickup' | 'dropoff', place: PlaceSearchResult) => {
-    const pt: SelectedPoint = { lat: place.lat, lng: place.lng, label: place.label };
+    const initialPt: SelectedPoint = {
+      lat: place.lat,
+      lng: place.lng,
+      label: place.label,
+    };
     if (kind === 'pickup') {
-      setPickup(pt);
+      setPickup(initialPt);
       if (!dropoff) setActivePinMode('dropoff');
     } else {
-      setDropoff(pt);
+      setDropoff(initialPt);
+    }
+
+    // For live online map POIs (which often return building centers), automatically snap
+    // the pin onto the nearest named public commuter road / main entrance gate.
+    if (place.source === 'osm') {
+      void snapPointToCommuterRoad(place).then((snapped) => {
+        if (snapped.lat === place.lat && snapped.lng === place.lng) return;
+        if (kind === 'pickup') {
+          setPickup((curr) =>
+            curr && curr.lat === place.lat && curr.lng === place.lng
+              ? { ...curr, lat: snapped.lat, lng: snapped.lng }
+              : curr
+          );
+        } else {
+          setDropoff((curr) =>
+            curr && curr.lat === place.lat && curr.lng === place.lng
+              ? { ...curr, lat: snapped.lat, lng: snapped.lng }
+              : curr
+          );
+        }
+      });
     }
   };
 
