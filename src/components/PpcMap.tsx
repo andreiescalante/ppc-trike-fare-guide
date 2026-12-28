@@ -1,6 +1,15 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { Crosshair, ExternalLink, Fuel, Minus, Plus, RotateCcw } from 'lucide-react';
+import {
+  ChevronDown,
+  Crosshair,
+  ExternalLink,
+  Fuel,
+  Minus,
+  Plus,
+  RotateCcw,
+  X,
+} from 'lucide-react';
 import {
   getGasBracketById,
   type FuelConfig,
@@ -27,6 +36,7 @@ interface PpcMapProps {
   routeSource: 'osrm' | 'offline-estimate' | null;
   fuelConfig: FuelConfig;
   selectedBracketId: GasBracketId;
+  mobileSheetExpanded?: boolean;
   onMapSelectPoint: (point: LatLngPoint) => void;
   onPinModeChange: (mode: 'pickup' | 'dropoff') => void;
   onOutOfBoundsAttempt: () => void;
@@ -76,6 +86,7 @@ export function PpcMap({
   routeSource,
   fuelConfig,
   selectedBracketId,
+  mobileSheetExpanded = false,
   onMapSelectPoint,
   onPinModeChange,
   onOutOfBoundsAttempt,
@@ -86,6 +97,8 @@ export function PpcMap({
   const pickupMarkerRef = useRef<L.Marker | null>(null);
   const dropoffMarkerRef = useRef<L.Marker | null>(null);
   const routeLineRef = useRef<L.Polyline | null>(null);
+
+  const [mobileFuelOpen, setMobileFuelOpen] = useState(false);
 
   const onSelectRef = useRef(onMapSelectPoint);
   const onOobRef = useRef(onOutOfBoundsAttempt);
@@ -199,7 +212,7 @@ export function PpcMap({
     }
   }, [dropoff]);
 
-  // Sync monochrome road-following route polyline
+  // Sync road-following route polyline framed cleanly around desktop sidebar / mobile booking sheet
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -219,8 +232,8 @@ export function PpcMap({
       map.invalidateSize();
       const isDesktop = window.innerWidth >= 1024;
       map.fitBounds(routeLineRef.current.getBounds(), {
-        paddingTopLeft: isDesktop ? [450, 110] : [48, 86],
-        paddingBottomRight: isDesktop ? [320, 68] : [56, 52],
+        paddingTopLeft: isDesktop ? [450, 110] : [36, 134],
+        paddingBottomRight: isDesktop ? [320, 68] : [56, 330],
         maxZoom: 15,
       });
     }
@@ -233,15 +246,137 @@ export function PpcMap({
   };
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[var(--bg-subtle)]">
+    <div className="relative isolate h-full w-full overflow-hidden bg-[var(--bg-subtle)]">
       <div
         ref={containerRef}
         className="h-full w-full"
         aria-label="Puerto Princesa City Main Zone Map"
       />
 
-      {/* Upper-Right Stack: Pin Mode Toggle + Transparent DOE Fuel Range Card */}
-      <div className="absolute top-3 right-3 z-[400] flex flex-col items-end gap-2 lg:top-4 lg:right-4">
+      {/* Mobile Top Map Bar (< 1024px): Pin Mode Pill (Left) + PPC Fuel Monitor Pill/Card (Right) */}
+      <div
+        className={`pointer-events-none absolute right-3 left-3 z-[400] flex flex-col gap-2 transition-opacity duration-200 lg:hidden ${
+          mobileSheetExpanded ? 'opacity-0' : 'opacity-100'
+        }`}
+        style={{ top: 'calc(70px + var(--safe-t))' }}
+      >
+        <div className={`flex items-center justify-between gap-2 ${mobileSheetExpanded ? 'pointer-events-none' : ''}`}>
+          <div
+            className={`glass-chrome flex items-center gap-0.5 rounded-[var(--radius-pill)] p-0.5 ${
+              mobileSheetExpanded ? 'pointer-events-none' : 'pointer-events-auto'
+            }`}
+            role="group"
+            aria-label="Map tap pin mode"
+          >
+            <button
+              type="button"
+              onClick={() => onPinModeChange('pickup')}
+              className="min-h-[32px] rounded-[var(--radius-pill)] px-2.5 text-[11px] font-semibold transition"
+              style={
+                activePinMode === 'pickup'
+                  ? {
+                      background: 'var(--accent-primary)',
+                      color: 'var(--accent-primary-ink)',
+                    }
+                  : { color: 'var(--ink-primary)' }
+              }
+            >
+              Pin A
+            </button>
+            <button
+              type="button"
+              onClick={() => onPinModeChange('dropoff')}
+              className="min-h-[32px] rounded-[var(--radius-pill)] px-2.5 text-[11px] font-semibold transition"
+              style={
+                activePinMode === 'dropoff'
+                  ? {
+                      background: 'var(--accent-primary)',
+                      color: 'var(--accent-primary-ink)',
+                    }
+                  : { color: 'var(--ink-primary)' }
+              }
+            >
+              Pin B
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMobileFuelOpen((v) => !v)}
+            aria-expanded={mobileFuelOpen}
+            aria-label="Toggle PPC Fuel Monitor details"
+            className={`glass-chrome inline-flex min-h-[36px] items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-[11px] font-bold text-[var(--ink-primary)] transition active:scale-[0.98] ${
+              mobileSheetExpanded ? 'pointer-events-none' : 'pointer-events-auto'
+            }`}
+          >
+            <Fuel className="h-3.5 w-3.5 shrink-0" />
+            <span className="matrix-num text-[11px]">
+              ₱{fuelConfig.doeObserved.gasolineMinPhp.toFixed(0)}–
+              {fuelConfig.doeObserved.gasolineMaxPhp.toFixed(0)}/L
+            </span>
+            <span className="rounded-full bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--ink-primary)]">
+              Min ₱{activeBracket.minFarePhp}
+            </span>
+            <ChevronDown
+              className="h-3.5 w-3.5 shrink-0 text-[var(--ink-secondary)] transition-transform duration-150"
+              style={{ transform: mobileFuelOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}
+            />
+          </button>
+        </div>
+
+        {/* Expandable Mobile PPC Fuel Monitor Card */}
+        {mobileFuelOpen && !mobileSheetExpanded && (
+          <div className="glass-chrome pointer-events-auto ml-auto w-full max-w-[310px] rounded-2xl p-3 text-left">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--ink-primary)]">
+                <Fuel className="h-3.5 w-3.5" />
+                PPC Fuel Monitor
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileFuelOpen(false)}
+                aria-label="Close fuel monitor"
+                className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--ink-secondary)]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <div className="mt-1.5 flex items-baseline justify-between gap-2">
+              <span className="matrix-num text-sm font-extrabold text-[var(--ink-primary)]">
+                ₱{fuelConfig.doeObserved.gasolineMinPhp.toFixed(2)} – ₱
+                {fuelConfig.doeObserved.gasolineMaxPhp.toFixed(2)}/L
+              </span>
+              {fuelConfig.doeObserved.commonPricePhp && (
+                <span className="matrix-num text-[11px] text-[var(--ink-secondary)]">
+                  Common ₱{fuelConfig.doeObserved.commonPricePhp.toFixed(2)}
+                </span>
+              )}
+            </div>
+
+            <div className="mt-1 flex items-center justify-between text-[11px] text-[var(--ink-secondary)]">
+              <span>RON 91 · {fuelConfig.doeObserved.period ?? fuelConfig.effectiveDate}</span>
+              <a
+                href={fuelConfig.doeObserved.sourceUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-0.5 font-semibold text-[var(--ink-primary)] underline decoration-[var(--border-hairline)] underline-offset-2"
+              >
+                DOE IV-B
+                <ExternalLink className="h-2.5 w-2.5" />
+              </a>
+            </div>
+
+            <p className="mt-2 border-t border-[var(--border-hairline)] pt-1.5 text-[10px] leading-snug text-[var(--ink-secondary)]">
+              Not updated daily — Philippine fuel prices adjust weekly every Tuesday (6 AM) via DOE
+              OIMB Region IV-B monitoring.
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* Desktop Upper-Right Stack (>= 1024px): Pin Mode Toggle + Full PPC Fuel Monitor Card */}
+      <div className="hidden lg:flex absolute top-4 right-4 z-[400] flex-col items-end gap-2">
         <div
           className="glass-chrome flex items-center gap-1 rounded-[var(--radius-pill)] p-1"
           role="group"
@@ -279,8 +414,7 @@ export function PpcMap({
           </button>
         </div>
 
-        {/* Transparent DOE Region IV-B Fuel Price Card (Desktop upper-right of map) */}
-        <div className="glass-chrome hidden w-[280px] rounded-2xl p-3 text-left sm:block">
+        <div className="glass-chrome w-[280px] rounded-2xl p-3 text-left">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--ink-primary)]">
               <Fuel className="h-3.5 w-3.5" />
@@ -323,14 +457,18 @@ export function PpcMap({
         </div>
       </div>
 
-      {/* Bottom-Right Map Controls */}
-      <div className="absolute right-3 bottom-8 z-[400] flex flex-col gap-2 lg:right-4 lg:bottom-9">
+      {/* Map Zoom / GPS / Recenter Controls */}
+      <div
+        className={`absolute right-3 bottom-[308px] z-[400] flex flex-col gap-2 transition-opacity duration-200 lg:right-4 lg:bottom-9 lg:opacity-100 lg:pointer-events-auto ${
+          mobileSheetExpanded ? 'pointer-events-none opacity-0' : 'opacity-100'
+        }`}
+      >
         <div className="glass-chrome flex flex-col overflow-hidden rounded-xl">
           <button
             type="button"
             onClick={() => mapRef.current?.zoomIn()}
             aria-label="Zoom in"
-            className="flex h-10 w-10 items-center justify-center border-b border-[var(--border-hairline)] text-[var(--ink-primary)] transition hover:bg-[var(--bg-subtle)]"
+            className="flex h-9 w-9 items-center justify-center border-b border-[var(--border-hairline)] text-[var(--ink-primary)] transition hover:bg-[var(--bg-subtle)] lg:h-10 lg:w-10"
           >
             <Plus className="h-4 w-4" />
           </button>
@@ -338,7 +476,7 @@ export function PpcMap({
             type="button"
             onClick={() => mapRef.current?.zoomOut()}
             aria-label="Zoom out"
-            className="flex h-10 w-10 items-center justify-center text-[var(--ink-primary)] transition hover:bg-[var(--bg-subtle)]"
+            className="flex h-9 w-9 items-center justify-center text-[var(--ink-primary)] transition hover:bg-[var(--bg-subtle)] lg:h-10 lg:w-10"
           >
             <Minus className="h-4 w-4" />
           </button>
@@ -349,7 +487,7 @@ export function PpcMap({
           onClick={onUseMyLocation}
           title="Use GPS location"
           aria-label="Use GPS location"
-          className="glass-chrome flex h-10 w-10 items-center justify-center rounded-xl text-[var(--ink-primary)] transition hover:bg-[var(--bg-subtle)]"
+          className="glass-chrome flex h-9 w-9 items-center justify-center rounded-xl text-[var(--ink-primary)] transition hover:bg-[var(--bg-subtle)] lg:h-10 lg:w-10"
         >
           <Crosshair className="h-4 w-4" />
         </button>
@@ -359,16 +497,16 @@ export function PpcMap({
           onClick={handleRecenter}
           title="Recenter to PPC City Proper"
           aria-label="Recenter to PPC City Proper"
-          className="glass-chrome flex h-10 w-10 items-center justify-center rounded-xl text-[var(--ink-primary)] transition hover:bg-[var(--bg-subtle)]"
+          className="glass-chrome flex h-9 w-9 items-center justify-center rounded-xl text-[var(--ink-primary)] transition hover:bg-[var(--bg-subtle)] lg:h-10 lg:w-10"
         >
           <RotateCcw className="h-4 w-4" />
         </button>
       </div>
 
-      {routeSource === 'offline-estimate' && (
-        <div className="pointer-events-none absolute bottom-3 left-3 z-[400] lg:left-[430px]">
+      {routeSource === 'offline-estimate' && !mobileSheetExpanded && (
+        <div className="pointer-events-none absolute bottom-[312px] left-3 z-[400] lg:bottom-3 lg:left-[430px]">
           <span className="glass-chrome inline-block rounded-[var(--radius-pill)] px-3 py-1 text-[11px] font-semibold text-[var(--ink-primary)]">
-            Offline direct-line estimate (no road server)
+            Offline direct-line estimate
           </span>
         </div>
       )}

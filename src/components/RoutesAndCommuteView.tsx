@@ -125,7 +125,7 @@ export function RoutesAndCommuteView({
   };
 
   return (
-    <div className="mx-auto max-w-[1160px] space-y-5 px-4 pt-3 pb-28 lg:pb-12">
+    <div className="mx-auto max-w-[1160px] space-y-5 px-3.5 pt-3.5 pb-24 sm:px-4 lg:pb-12">
       {/* Top 2-Column Split: Paano Pumunta Picker + Visual Journey Timeline */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
         <div className="surface-card space-y-3.5 lg:col-span-4">
@@ -511,26 +511,31 @@ export function RoutesAndCommuteView({
                 setDestinationId(to.id);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="flex min-h-[60px] w-full items-center justify-between gap-3 border-b border-[var(--border-hairline)] py-3 text-left transition hover:bg-[var(--bg-subtle)]/70 sm:px-2"
+              className="flex min-h-[64px] w-full items-start justify-between gap-3 border-b border-[var(--border-hairline)] py-3 text-left transition hover:bg-[var(--bg-subtle)]/70 sm:items-center sm:px-2"
             >
-              <div className="flex min-w-0 items-start gap-2.5">
+              <div className="flex min-w-0 flex-1 items-start gap-2.5">
                 <span
                   className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[var(--ink-primary)]"
                   aria-hidden="true"
                 />
-                <div className="min-w-0">
-                  <div className="truncate text-xs font-bold text-[var(--ink-primary)] sm:text-[13px]">
+                <div className="min-w-0 flex-1">
+                  <div className="text-[13px] leading-snug font-bold text-[var(--ink-primary)]">
                     {from.name.split(' (')[0]} → {to.name.split(' (')[0]}
                   </div>
-                  <div className="text-[11px] text-[var(--ink-secondary)]">
-                    {from.barangay} to {to.barangay} ·{' '}
-                    <span className="matrix-num text-[11px]">{distKm} km</span> ({fare.billableKm}{' '}
-                    km billed)
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] text-[var(--ink-secondary)]">
+                    <span>
+                      {from.barangay} to {to.barangay} ·{' '}
+                      <span className="matrix-num text-[11px]">{distKm} km</span> ({fare.billableKm}{' '}
+                      km billed)
+                    </span>
+                    <span className="rounded border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-1.5 py-0.2 text-[10px] font-bold uppercase tracking-wide text-[var(--ink-secondary)] sm:hidden">
+                      {item.tag}
+                    </span>
                   </div>
                 </div>
               </div>
 
-              <div className="flex shrink-0 items-center gap-2.5">
+              <div className="flex shrink-0 items-center gap-2.5 pt-0.5 sm:pt-0">
                 <span className="hidden rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--ink-secondary)] sm:inline-block">
                   {item.tag}
                 </span>

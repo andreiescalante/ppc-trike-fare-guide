@@ -43,14 +43,18 @@ export function BrandLogo({ onClick }: BrandLogoProps) {
 
       <div className="min-w-0 leading-tight">
         <div
-          className="whitespace-nowrap text-[15px] font-extrabold tracking-tight lowercase text-[var(--ink-primary)] sm:text-base"
+          className="flex items-baseline gap-1.5 whitespace-nowrap text-[15px] font-extrabold tracking-tight text-[var(--ink-primary)] sm:text-base"
           style={{ fontVariationSettings: '"ROND" 60' }}
         >
-          <span>ppc trike</span>
-          <span className="text-[var(--ink-secondary)]">.</span>
+          <span className="lowercase">
+            ppc trike<span className="text-[var(--ink-secondary)]">.</span>
+          </span>
+          <span className="text-[11px] font-bold tracking-tight text-[var(--ink-secondary)] sm:hidden">
+            Fare Guide
+          </span>
         </div>
         <p className="hidden truncate text-[11px] font-medium text-[var(--ink-secondary)] sm:block">
-          Puerto Princesa City · Ord. 1185
+          Fare Guide · Puerto Princesa · Ord. 1185
         </p>
       </div>
     </button>

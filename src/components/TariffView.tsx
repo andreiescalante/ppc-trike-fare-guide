@@ -32,7 +32,7 @@ export function TariffView({
   const activeBracket = getGasBracketById(selectedBracketId);
 
   return (
-    <div className="mx-auto max-w-[1160px] space-y-5 px-4 pt-4 pb-28 lg:pb-12">
+    <div className="mx-auto max-w-[1160px] space-y-5 px-3.5 pt-3.5 pb-24 sm:px-4 lg:pb-12">
       {/* Official Monochrome Document Header */}
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1.5">
@@ -132,10 +132,15 @@ export function TariffView({
 
       {/* Official Fare Matrix (1 km – 20 km) Table */}
       <section className="surface-card !p-0 overflow-hidden" aria-labelledby="ord-1185-table-title">
-        <div className="border-b border-[var(--border-hairline)] px-5 py-4">
-          <h3 id="ord-1185-table-title" className="text-base font-bold text-[var(--ink-primary)]">
-            Official Fare Matrix (1 km – 20 km)
-          </h3>
+        <div className="border-b border-[var(--border-hairline)] px-4 py-3.5 sm:px-5 sm:py-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="ord-1185-table-title" className="text-base font-bold text-[var(--ink-primary)]">
+              Official Fare Matrix (1 km – 20 km)
+            </h3>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-secondary)] sm:hidden">
+              Swipe table ↔
+            </span>
+          </div>
           <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
             Tap any gasoline bracket column header to preview it in the calculator. ★ marks the
             currently active bracket.
@@ -157,7 +162,7 @@ export function TariffView({
               <tr>
                 <th
                   scope="col"
-                  className="sticky left-0 z-[3] border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-3 text-xs font-bold uppercase text-[var(--ink-secondary)]"
+                  className="sticky left-0 z-[3] border-r border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-3.5 py-3 text-xs font-bold uppercase text-[var(--ink-secondary)] sm:px-4"
                 >
                   KM
                 </th>
@@ -194,7 +199,7 @@ export function TariffView({
                 <tr key={km}>
                   <th
                     scope="row"
-                    className="matrix-num border-b border-[var(--border-hairline)] px-4 py-2.5 text-[var(--ink-primary)]"
+                    className="matrix-num border-r border-b border-[var(--border-hairline)] px-3.5 py-2.5 text-[var(--ink-primary)] sm:px-4"
                   >
                     {km}
                   </th>

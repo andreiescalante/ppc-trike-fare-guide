@@ -3,9 +3,7 @@ import {
   Calculator,
   Compass,
   FileText,
-  Moon,
   ShieldAlert,
-  Sun,
   WifiOff,
 } from 'lucide-react';
 import {
@@ -26,12 +24,18 @@ import {
   reverseGeocodePpcPoint,
 } from './lib/geocodingService';
 import {
+  MAP_STYLE_STORAGE_KEY,
+  THEME_STORAGE_KEY,
+  applyMapStyle,
   applyMetaColorScheme,
+  getEffectiveMapStyle,
   getEffectiveScheme,
-  getStoredScheme,
-  toggleColorScheme,
+  setColorScheme,
+  setMapStyle,
+  type MapStyle,
   type ResolvedScheme,
 } from './lib/theme';
+import { AppearanceMenu } from './components/AppearanceMenu';
 import { BrandLogo } from './components/BrandLogo';
 import { FareCalculatorView } from './components/FareCalculatorView';
 import { type SelectedPoint } from './components/PpcMap';
@@ -58,6 +62,7 @@ export function App() {
   );
 
   const [scheme, setScheme] = useState<ResolvedScheme>(() => getEffectiveScheme());
+  const [mapStyle, setMapStyleState] = useState<MapStyle>(() => getEffectiveMapStyle());
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator === 'undefined' ? true : navigator.onLine
   );
@@ -76,12 +81,23 @@ export function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   useEffect(() => {
+    applyMetaColorScheme(scheme);
+    applyMapStyle(mapStyle);
+  }, [scheme, mapStyle]);
+
+  useEffect(() => {
     const onOnline = () => setIsOnline(true);
     const onOffline = () => setIsOnline(false);
     const onStorage = (e: StorageEvent) => {
-      if (e.key === 'color-scheme') {
-        applyMetaColorScheme(getStoredScheme() ?? 'light');
-        setScheme(getEffectiveScheme());
+      if (e.key === THEME_STORAGE_KEY) {
+        const nextScheme = getEffectiveScheme();
+        applyMetaColorScheme(nextScheme);
+        setScheme(nextScheme);
+      }
+      if (e.key === MAP_STYLE_STORAGE_KEY) {
+        const nextStyle = getEffectiveMapStyle();
+        applyMapStyle(nextStyle);
+        setMapStyleState(nextStyle);
       }
     };
     window.addEventListener('online', onOnline);
@@ -155,8 +171,12 @@ export function App() {
     });
   }, [routeResult, selectedBracketId, riderCategory, tripType, passengers]);
 
-  const handleToggleScheme = () => {
-    setScheme(toggleColorScheme());
+  const handleSchemeChange = (next: ResolvedScheme) => {
+    setScheme(setColorScheme(next));
+  };
+
+  const handleMapStyleChange = (next: MapStyle) => {
+    setMapStyleState(setMapStyle(next));
   };
 
   const handleSelectLandmark = (kind: 'pickup' | 'dropoff', lm: Landmark | null) => {
@@ -268,26 +288,32 @@ export function App() {
     handleTabChange('fare');
   };
 
-  const isMapHeroDesktop = activeTab === 'fare';
+  const isFareScreen = activeTab === 'fare';
 
   return (
-    <div className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
+    <div
+      className={
+        isFareScreen
+          ? 'h-dvh overflow-hidden bg-[var(--bg-canvas)] text-[var(--ink-primary)]'
+          : 'min-h-dvh bg-[var(--bg-canvas)] text-[var(--ink-primary)]'
+      }
+    >
       {showSplash && <SplashScreen onDismiss={() => setShowSplash(false)} />}
 
-      {/* Floating Monochrome Navigation Bar */}
+      {/* Navigation Header — Floating over Map on Fare / Clean Solid Sticky on Content Tabs */}
       <header
         className={
-          isMapHeroDesktop
-            ? 'sticky top-0 z-30 px-3 pt-[calc(10px+var(--safe-t))] pb-2 lg:fixed lg:top-4 lg:left-4 lg:z-30 lg:p-0'
-            : 'sticky top-0 z-30 px-3 pt-[calc(10px+var(--safe-t))] pb-2 sm:px-4'
+          isFareScreen
+            ? 'fixed top-0 right-0 left-0 z-[600] px-3 pt-[calc(10px+var(--safe-t))] lg:right-auto lg:top-4 lg:left-4 lg:p-0'
+            : 'sticky top-0 z-[600] border-b border-[var(--border-hairline)] bg-[var(--bg-elevated)]/96 pt-[var(--safe-t)] backdrop-blur-md lg:border-b-0 lg:bg-transparent lg:px-4 lg:pt-3 lg:pb-2 lg:backdrop-blur-none'
         }
       >
         <div
-          className={`glass-chrome flex items-center justify-between gap-2 rounded-2xl px-3 py-1.5 sm:gap-3 sm:px-4 ${
-            isMapHeroDesktop
-              ? 'mx-auto max-w-[1160px] lg:mx-0 lg:w-[760px]'
-              : 'mx-auto max-w-[1160px]'
-          }`}
+          className={
+            isFareScreen
+              ? 'glass-chrome mx-auto flex max-w-[1160px] items-center justify-between gap-2 rounded-2xl px-3 py-1.5 sm:gap-3 sm:px-4 lg:mx-0 lg:w-[760px]'
+              : 'desktop-glass-chrome mx-auto flex max-w-[1160px] items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-4 lg:rounded-2xl lg:py-1.5'
+          }
         >
           <BrandLogo onClick={() => handleTabChange('fare')} />
 
@@ -319,36 +345,27 @@ export function App() {
             })}
           </nav>
 
-          {/* Status Pill + Theme Toggle (Pure Monochrome) */}
+          {/* Offline Indicator (only when actually offline) + Display/Map Settings */}
           <div className="flex shrink-0 items-center gap-1.5">
-            <span
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--border-hairline)] px-2.5 py-1 text-[11px] font-semibold"
-              style={{
-                background: 'var(--accent-primary-soft)',
-                color: 'var(--ink-primary)',
-              }}
-            >
-              {isOnline ? (
-                <span
-                  className="h-1.5 w-1.5 rounded-full"
-                  style={{ background: 'var(--ink-primary)' }}
-                  aria-hidden="true"
-                />
-              ) : (
+            {!isOnline && (
+              <span
+                className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-[var(--border-hairline)] px-2.5 py-1 text-[11px] font-semibold"
+                style={{
+                  background: 'var(--accent-primary-soft)',
+                  color: 'var(--ink-primary)',
+                }}
+              >
                 <WifiOff className="h-3 w-3" />
-              )}
-              {isOnline ? 'Offline Ready' : 'Offline Mode'}
-            </span>
+                Offline
+              </span>
+            )}
 
-            <button
-              type="button"
-              onClick={handleToggleScheme}
-              aria-label={scheme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              title={scheme === 'dark' ? 'Light mode' : 'Dark mode'}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)]"
-            >
-              {scheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
+            <AppearanceMenu
+              scheme={scheme}
+              mapStyle={mapStyle}
+              onSchemeChange={handleSchemeChange}
+              onMapStyleChange={handleMapStyleChange}
+            />
           </div>
         </div>
       </header>
@@ -357,7 +374,7 @@ export function App() {
       {toastMessage && (
         <div
           role="status"
-          className="fixed top-20 left-1/2 z-[1000] w-[92%] max-w-md -translate-x-1/2 rounded-full px-4 py-2.5 text-center text-xs font-semibold shadow-lg"
+          className="fixed top-[72px] left-1/2 z-[1000] w-[90%] max-w-md -translate-x-1/2 rounded-full px-4 py-2.5 text-center text-xs font-semibold shadow-lg lg:top-20"
           style={{
             background: 'var(--accent-primary)',
             color: 'var(--accent-primary-ink)',
@@ -368,7 +385,7 @@ export function App() {
       )}
 
       {/* Active Screen */}
-      <main>
+      <main className={isFareScreen ? 'h-full w-full' : undefined}>
         {activeTab === 'fare' && (
           <FareCalculatorView
             pickup={pickup}
@@ -431,13 +448,13 @@ export function App() {
         )}
       </main>
 
-      {/* Mobile Floating Bottom Dock (< 1024px) */}
+      {/* Clean Solid Mobile Docked Tab Bar (< 1024px) — Zero text bleed behind labels */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed right-3 left-3 z-40 mx-auto max-w-md lg:hidden"
-        style={{ bottom: 'calc(12px + var(--safe-b))' }}
+        className="fixed inset-x-0 bottom-0 z-[550] border-t border-[var(--border-hairline)] bg-[var(--bg-elevated)]/98 backdrop-blur-md lg:hidden"
+        style={{ paddingBottom: 'var(--safe-b)' }}
       >
-        <div className="glass-chrome grid grid-cols-4 gap-1 rounded-2xl p-1.5">
+        <div className="mx-auto grid max-w-lg grid-cols-4 gap-1 px-2 py-1.5">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -447,17 +464,17 @@ export function App() {
                 type="button"
                 onClick={() => handleTabChange(item.id)}
                 aria-current={active ? 'page' : undefined}
-                className="tap-target flex flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1 text-[11px] font-semibold transition"
+                className="flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1 text-[11px] font-semibold transition"
                 style={
                   active
                     ? {
                         background: 'var(--accent-primary)',
                         color: 'var(--accent-primary-ink)',
                       }
-                    : { color: 'var(--ink-primary)' }
+                    : { color: 'var(--ink-secondary)' }
                 }
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-[18px] w-[18px]" />
                 <span>{item.label}</span>
               </button>
             );

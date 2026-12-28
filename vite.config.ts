@@ -30,16 +30,34 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,json,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,json,woff2}'],
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        skipWaiting: true,
+        navigateFallback: '/index.html',
         runtimeCaching: [
+          {
+            urlPattern: /\/data\/fuel-config\.json$/i,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'ppc-fuel-config',
+              expiration: {
+                maxEntries: 5,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+            },
+          },
           {
             urlPattern: /^https:\/\/[a-c]\.tile\.openstreetmap\.org\/.*/i,
             handler: 'CacheFirst',
             options: {
               cacheName: 'osm-ppc-tiles',
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
               expiration: {
-                maxEntries: 250,
-                maxAgeSeconds: 60 * 60 * 24 * 14,
+                maxEntries: 400,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
               },
             },
           },

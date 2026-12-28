@@ -7,12 +7,18 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
     />
     <meta name="color-scheme" content="light" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="PPC Trike" />
     <script>
       try {
         var savedScheme = localStorage.getItem('color-scheme');
         if (savedScheme === 'dark') {
           document.querySelector('meta[name="color-scheme"]').content = 'dark';
         }
+        var savedMapStyle = localStorage.getItem('ppc-map-style');
+        document.documentElement.dataset.mapStyle =
+          savedMapStyle === 'monochrome' ? 'monochrome' : 'original';
       } catch (e) {}
     </script>
     <meta name="theme-color" content="#F7F7F7" media="(prefers-color-scheme: light)" />

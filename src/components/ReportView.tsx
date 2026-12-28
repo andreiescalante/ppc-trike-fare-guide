@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import {
   AlertCircle,
+  Building2,
   Check,
   Copy,
+  ExternalLink,
+  MapPin,
   ShieldAlert,
   Ticket,
 } from 'lucide-react';
@@ -18,6 +21,9 @@ interface ReportViewProps {
   lastRouteSummary: string;
   lastLegalFarePhp: number | null;
 }
+
+const CITY_HALL_GMAPS_URL =
+  'https://www.google.com/maps/search/?api=1&query=Puerto+Princesa+City+New+Green+City+Hall,+Santa+Monica,+Puerto+Princesa,+Palawan';
 
 export function ReportView({
   fuelConfig,
@@ -68,7 +74,7 @@ export function ReportView({
   };
 
   return (
-    <div className="mx-auto max-w-[1160px] space-y-5 px-4 pt-4 pb-28 lg:pb-12">
+    <div className="mx-auto max-w-[1160px] space-y-5 px-3.5 pt-3.5 pb-24 sm:px-4 lg:pb-12">
       {/* Top Banner + Horizontal 1-2-3 Stepper (Pure Monochrome) */}
       <section className="surface-card flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between lg:p-6">
         <div className="flex items-start gap-3.5 lg:max-w-sm">
@@ -215,6 +221,40 @@ export function ReportView({
           <p className="surface-inner p-3 text-xs leading-relaxed text-[var(--ink-secondary)]">
             {fuelConfig.ctfrbNotice}
           </p>
+
+          {/* City Hall / CTFRB Traffic Desk Google Maps Location Card */}
+          <div className="flex flex-col gap-3 rounded-[var(--radius-inner)] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-2.5">
+              <span
+                className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
+                style={{
+                  background: 'var(--accent-primary)',
+                  color: 'var(--accent-primary-ink)',
+                }}
+              >
+                <Building2 className="h-4 w-4" />
+              </span>
+              <div className="space-y-0.5">
+                <div className="text-xs font-bold text-[var(--ink-primary)]">
+                  City Hall / CTFRB Traffic Desk
+                </div>
+                <p className="text-[11px] leading-snug text-[var(--ink-secondary)]">
+                  New Green City Hall, Brgy. Santa Monica, Puerto Princesa City, Palawan
+                </p>
+              </div>
+            </div>
+
+            <a
+              href={CITY_HALL_GMAPS_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="tap-target inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius-inner)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3.5 text-xs font-semibold text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)]"
+            >
+              <MapPin className="h-3.5 w-3.5 shrink-0" />
+              <span>Google Maps</span>
+              <ExternalLink className="h-3 w-3 shrink-0" />
+            </a>
+          </div>
         </section>
 
         {/* Right: Ticket-Notched Monochrome Fare Report Slip */}

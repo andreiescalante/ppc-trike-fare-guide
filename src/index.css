@@ -52,9 +52,9 @@
   --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.1);
 
   /* Control Chrome */
-  --glass-bg: rgba(255, 255, 255, 0.9);
-  --glass-border: rgba(17, 17, 17, 0.1);
-  --glass-inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --glass-bg: rgba(255, 255, 255, 0.94);
+  --glass-border: rgba(17, 17, 17, 0.11);
+  --glass-inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
   --glass-blur: 16px;
   --glass-fallback-bg: #FFFFFF;
 
@@ -95,7 +95,7 @@
   --shadow-card: 0 2px 14px rgba(0, 0, 0, 0.45);
   --shadow-float: 0 14px 36px rgba(0, 0, 0, 0.6);
 
-  --glass-bg: rgba(20, 20, 20, 0.88);
+  --glass-bg: rgba(20, 20, 20, 0.94);
   --glass-border: rgba(255, 255, 255, 0.13);
   --glass-inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   --glass-fallback-bg: #141414;
@@ -214,6 +214,15 @@ summary {
   scrollbar-color: var(--border-hairline) transparent;
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 .glass-chrome {
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
@@ -222,8 +231,23 @@ summary {
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.1);
 }
 
+@media (min-width: 1024px) {
+  .desktop-glass-chrome {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-inner-highlight), var(--shadow-float);
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.1);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.1);
+  }
+}
+
+.booking-sheet-shadow {
+  box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.14);
+}
+
 @media (prefers-reduced-transparency: reduce) {
-  .glass-chrome {
+  .glass-chrome,
+  .desktop-glass-chrome {
     background: var(--glass-fallback-bg);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -514,7 +538,7 @@ dialog.fare-dialog[open]:where(:not([data-closing]))::backdrop {
   font-size: 10px !important;
 }
 
-/* Sleek Monochrome Map Tiles — Stays crisp light even in Dark Mode */
-.leaflet-tile-pane {
+/* Optional Monochrome Map Tiles — Original color is default; map always stays bright even in Dark Mode */
+:root[data-map-style="monochrome"] .leaflet-tile-pane {
   filter: grayscale(100%) contrast(1.04);
 }

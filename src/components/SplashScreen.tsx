@@ -45,6 +45,22 @@ export function SplashScreen({ onDismiss }: SplashScreenProps) {
   };
 
   useEffect(() => {
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevBodyOverscroll = document.body.style.overscrollBehavior;
+
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    document.body.style.overscrollBehavior = 'none';
+
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      document.body.style.overscrollBehavior = prevBodyOverscroll;
+    };
+  }, []);
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
         e.preventDefault();
@@ -61,7 +77,7 @@ export function SplashScreen({ onDismiss }: SplashScreenProps) {
       tabIndex={0}
       aria-label="Tap anywhere to continue to PPC Trike Fare & Route Guide"
       onClick={handleContinue}
-      className="fixed inset-0 z-[1200] flex cursor-pointer flex-col items-center justify-between overflow-hidden bg-[var(--bg-canvas)] px-6 pt-[calc(28px+var(--safe-t))] pb-[calc(30px+var(--safe-b))] text-[var(--ink-primary)] select-none"
+      className="fixed inset-0 z-[1200] flex h-dvh w-screen cursor-pointer flex-col items-center justify-between overflow-hidden overscroll-none touch-none bg-[var(--bg-canvas)] px-6 pt-[calc(28px+var(--safe-t))] pb-[calc(30px+var(--safe-b))] text-[var(--ink-primary)] select-none"
       style={{
         opacity: exiting ? 0 : 1,
         pointerEvents: exiting ? 'none' : 'auto',
@@ -177,9 +193,9 @@ export function SplashScreen({ onDismiss }: SplashScreenProps) {
         </svg>
       </div>
 
-      {/* Top Subtle Location Tag */}
-      <div className="splash-subtext relative z-10 text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--ink-secondary)]">
-        Puerto Princesa City · Palawan
+      {/* Top Location Tag — Bold Black & Noticeable */}
+      <div className="splash-subtext relative z-10 text-xs font-extrabold uppercase tracking-[0.2em] text-[var(--ink-primary)] sm:text-[13px]">
+        PUERTO PRINCESA, PALAWAN
       </div>
 
       {/* Centerpiece Zoom-In / Zoom-Out Brand Lockup */}
