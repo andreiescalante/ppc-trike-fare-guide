@@ -6,10 +6,17 @@ interface SplashScreenProps {
 }
 
 /**
+ * Exact real Puerto Princesa City arterial road loop projected from OpenStreetMap road geometry:
+ * Baywalk -> Rizal Ave -> SM Malvar -> Junction 1 -> Kanto ng Libis -> Robinsons -> San Jose -> City Hall -> PSU -> Tiniguiban -> Rizal Ave
+ */
+const PPC_REAL_ROAD_LOOP =
+  'M 272.2 445 L 288.2 442.5 L 285.4 432.6 L 287.8 415.9 L 327.1 417.6 L 380.7 420.4 L 380.8 417.1 L 381.4 377.3 L 375.5 371.6 L 421.8 324.6 L 447.6 329.7 L 495.3 324.5 L 503.9 343.1 L 503.2 349.7 L 497.9 349.6 L 494.3 366.8 L 470.6 365.9 L 465.9 365.8 L 472.6 356.8 L 472.5 348.4 L 503.2 349.7 L 503.8 342.4 L 493.8 324.5 L 489.4 305.3 L 505.2 297.6 L 510.2 294.8 L 512 266.7 L 525.7 264.6 L 527.3 252.4 L 525.1 241.2 L 527.8 240.9 L 522.8 219.9 L 520 220 L 520.3 196.3 L 517.2 184.1 L 519.4 173 L 517.3 166.4 L 509.3 167 L 499.3 167.8 L 500.1 170.9 L 479 174.1 L 481 147.2 L 496.7 99.4 L 493.4 78.1 L 487.3 78.5 L 486 61.3 L 487.3 78.5 L 427.3 81.2 L 426.4 94 L 345.8 80.6 L 336.6 55 L 330.1 55 L 313.7 55.1 L 312.6 72.4 L 325.1 113.1 L 319.9 126.3 L 314.7 128.4 L 308.9 132.2 L 317.3 132.3 L 327.6 108.3 L 343.6 107.1 L 352.1 183.8 L 378.8 206.8 L 367.3 218.9 L 364.9 221.6 L 378.8 206.8 L 418.8 229.5 L 417.4 254.2 L 421.3 280.1 L 418.7 297.2 L 422.2 318.1 L 422.9 354.4 L 396.2 400.8 L 388.6 421.1 L 327.1 417.6';
+
+/**
  * Opening Splash Choreography:
- * 1. Fast monochrome Puerto Princesa City track route sprints across the canvas.
- * 2. Camera zooms in and settles out as the track recedes cleanly behind the centerpiece.
- * 3. "ppc trike. — Fare & Route Guide" lockup reveals cleanly with a bottom tap-to-continue cue.
+ * 1. Real Puerto Princesa street-snapped road loop draws rapidly across the canvas.
+ * 2. Camera zooms in and settles out as the track recedes behind the centerpiece.
+ * 3. "ppc trike. — Fare & Route Guide" lockup reveals cleanly with a smooth pure fade-out on tap.
  */
 export function SplashScreen({ onDismiss }: SplashScreenProps) {
   const [exiting, setExiting] = useState(false);
@@ -19,7 +26,7 @@ export function SplashScreen({ onDismiss }: SplashScreenProps) {
     setExiting(true);
     window.setTimeout(() => {
       onDismiss();
-    }, 240);
+    }, 360);
   };
 
   useEffect(() => {
@@ -42,18 +49,18 @@ export function SplashScreen({ onDismiss }: SplashScreenProps) {
       className="fixed inset-0 z-[1200] flex cursor-pointer flex-col items-center justify-between overflow-hidden bg-[var(--bg-canvas)] px-6 pt-[calc(28px+var(--safe-t))] pb-[calc(30px+var(--safe-b))] text-[var(--ink-primary)] select-none"
       style={{
         opacity: exiting ? 0 : 1,
-        transform: exiting ? 'scale(0.985)' : 'scale(1)',
-        transitionProperty: 'opacity, transform',
-        transitionDuration: '240ms',
+        pointerEvents: exiting ? 'none' : 'auto',
+        transitionProperty: 'opacity',
+        transitionDuration: '360ms',
         transitionTimingFunction: 'var(--ease-out)',
       }}
     >
-      {/* Background Fast PPC Track Route (Zooms In -> Settles Out Behind Brand) */}
+      {/* Background Real Puerto Princesa Road Loop (Zooms In -> Settles Out Behind Brand) */}
       <div
         className="splash-track-stage pointer-events-none absolute inset-0 flex items-center justify-center p-4"
         aria-hidden="true"
       >
-        <svg viewBox="0 0 800 500" fill="none" className="h-full max-h-[620px] w-full max-w-[920px]">
+        <svg viewBox="0 0 800 500" fill="none" className="h-full max-h-[640px] w-full max-w-[920px]">
           <defs>
             <pattern id="splash-ppc-grid" width="40" height="40" patternUnits="userSpaceOnUse">
               <path
@@ -67,68 +74,68 @@ export function SplashScreen({ onDismiss }: SplashScreenProps) {
           </defs>
           <rect width="800" height="500" fill="url(#splash-ppc-grid)" />
 
-          {/* Faint reference PPC peninsula silhouette */}
-          <path
-            d="M 40 385 Q 170 355 290 390 T 560 400 T 760 368"
-            stroke="currentColor"
-            strokeOpacity="0.14"
-            strokeWidth="1.5"
-            strokeDasharray="5 5"
-          />
-
-          {/* Fast PPC City Track Loop: Baywalk -> Rizal -> Malvar -> J1 -> Kanto ng Libis -> Robinsons -> San Jose -> PSU -> Rizal */}
+          {/* Real street-by-street Puerto Princesa City road geometry */}
           <path
             id="ppc-fast-track"
-            d="M 96 346 L 204 332 L 326 322 L 424 278 L 534 244 L 664 202 L 584 144 L 542 74 L 382 118 L 288 188 L 204 332"
+            d={PPC_REAL_ROAD_LOOP}
             stroke="var(--ink-primary)"
-            strokeWidth="4.5"
+            strokeWidth="4"
             strokeLinecap="round"
             strokeLinejoin="round"
             className="splash-track-path"
           />
 
-          {/* Secondary Airport & Tiniguiban Feeder Branch */}
+          {/* Secondary Airport & Libis Interior Feeder Roads */}
           <path
-            d="M 476 348 L 424 278 M 326 322 L 348 214 L 382 118"
+            d="M 503.2 349.7 L 542 365 M 506.8 303 L 575 268"
             stroke="var(--ink-secondary)"
-            strokeWidth="2.5"
+            strokeWidth="2.4"
             strokeLinecap="round"
             strokeLinejoin="round"
-            strokeDasharray="7 5"
+            strokeDasharray="6 4"
             className="splash-track-subpath"
           />
 
-          {/* High-speed tracer dot running the PPC track */}
-          <circle r="6" fill="var(--ink-primary)">
-            <animateMotion dur="0.9s" begin="0.08s" fill="freeze">
+          {/* High-speed tracer dot running along the real PPC road geometry */}
+          <circle r="5.5" fill="var(--ink-primary)">
+            <animateMotion dur="0.95s" begin="0.08s" fill="freeze">
               <mpath href="#ppc-fast-track" />
             </animateMotion>
           </circle>
 
-          {/* Subtle Corridor Milestone Labels */}
-          <g fill="currentColor" fontSize="12" fontWeight="700" opacity="0.72">
-            <circle cx="204" cy="332" r="5" />
-            <text x="204" y="356" textAnchor="middle">Rizal Ave</text>
+          {/* Real Geo-Projected Puerto Princesa Corridor Labels */}
+          <g fill="currentColor" fontSize="11.5" fontWeight="700" opacity="0.72">
+            <circle cx="261" cy="448.4" r="4" />
+            <text x="250" y="452" textAnchor="end">Baywalk</text>
 
-            <circle cx="424" cy="278" r="5" />
-            <text x="438" y="294" textAnchor="start">Junction 1</text>
+            <circle cx="326.9" cy="421.9" r="4.5" />
+            <text x="327" y="442" textAnchor="middle">Rizal Ave</text>
 
-            <circle cx="534" cy="244" r="5.5" />
-            <text x="548" y="258" textAnchor="start">Kanto ng Libis</text>
+            <circle cx="470.7" cy="364.9" r="4.5" />
+            <text x="466" y="384" textAnchor="middle">Junction 1</text>
 
-            <circle cx="584" cy="144" r="5" />
-            <text x="602" y="148" textAnchor="start">Robinsons</text>
+            <circle cx="506.8" cy="303" r="5" />
+            <text x="520" y="307" textAnchor="start">Kanto ng Libis</text>
 
-            <circle cx="542" cy="74" r="5" />
-            <text x="542" y="56" textAnchor="middle">San Jose</text>
+            <circle cx="509.2" cy="166.5" r="4.5" />
+            <text x="522" y="170" textAnchor="start">Robinsons</text>
 
-            <circle cx="382" cy="118" r="5" />
-            <text x="366" y="114" textAnchor="end">PSU</text>
+            <circle cx="485.1" cy="61.2" r="4.5" />
+            <text x="485" y="46" textAnchor="middle">San Jose</text>
+
+            <circle cx="330.1" cy="53.2" r="4.5" />
+            <text x="330" y="38" textAnchor="middle">City Hall</text>
+
+            <circle cx="314.8" cy="128.7" r="4.5" />
+            <text x="300" y="132" textAnchor="end">PSU</text>
+
+            <circle cx="367" cy="218.7" r="4" />
+            <text x="354" y="222" textAnchor="end">Tiniguiban</text>
           </g>
         </svg>
       </div>
 
-      {/* Top Subtle Coordinate Tag */}
+      {/* Top Subtle Location Tag */}
       <div className="splash-subtext relative z-10 text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--ink-secondary)]">
         Puerto Princesa City · Palawan
       </div>

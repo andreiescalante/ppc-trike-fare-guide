@@ -1,10 +1,27 @@
-# ppc trike. — Puerto Princesa City Trike Fare & Route Guide
+<p align="center">
+  <img src="./docs/ppc-trike-banner.svg" alt="ppc trike. — Puerto Princesa City Fare &amp; Route Guide" width="100%" />
+</p>
 
-An independent, voluntary open-source community project by **[Christopher Andrei Escalante](https://www.facebook.com/ca.escalante2003)** to help Puerto Princesa City commuters, students, and visitors check official tricycle fares and avoid driver overcharging.
+<p align="center">
+  <img src="./docs/ppc-trike-logo.svg" alt="ppc trike. logo" height="56" />
+</p>
+
+<p align="center">
+  <strong>An independent, voluntary open-source community project by <a href="https://www.facebook.com/ca.escalante2003">Christopher Andrei Escalante</a></strong><br/>
+  Helping Puerto Princesa City commuters, students, and visitors verify official tricycle fares and avoid driver overcharging.
+</p>
+
+<p align="center">
+  <a href="https://ppc-trike-fare-guide.pages.dev"><strong>Live App (Cloudflare Pages)</strong></a> ·
+  <a href="./CONTRIBUTING.md"><strong>Contribute Landmarks &amp; Routes</strong></a> ·
+  <a href="./LICENSE"><strong>MIT License</strong></a>
+</p>
+
+---
 
 ## Features
 
-- **Interactive PPC-Locked Map & Road Fare Calculator:** Pick or tap any Pick-up and Drop-off inside Puerto Princesa City’s main urban/suburban service area to calculate actual road distance (via free OpenStreetMap/OSRM routing with offline fallback) and exact official fares under **City Ordinance No. 1185**.
+- **Interactive PPC-Locked Map & Road Fare Calculator:** Pick or tap any **Pick-up (A)** and **Drop-off (B)** inside Puerto Princesa City’s main urban/suburban service area to calculate actual road distance (via free OpenStreetMap/OSRM routing with offline fallback) and official fares under **City Ordinance No. 1185**. Reverse-geocodes tapped map pins into readable street/place names with per-point **Replace** and **Delete** controls.
 - **Fuel-Indexed Sliding Scale:** Supports all 6 official gasoline price brackets (`₱60–70/L` through `₱110–120/L`), 20% mandatory Student / Senior Citizen / PWD discounts, passenger counts, and Special / *Pakyaw* estimates.
 - **Transparent DOE Region IV-B Fuel Monitor:** Displays the latest observed Puerto Princesa gasoline range from the **Department of Energy (DOE) OIMB Region IV-B (MIMAROPA)** weekly monitoring portal, with a clear disclaimer that Philippine pump prices adjust weekly every Tuesday (6:00 AM PHT) rather than daily.
 - **Curated PPC Commute Guide (*Paano Pumunta?*):** Hallucination-free Taglish and English directions combining multicab/jeepney corridors, local *kanto* drop-off hubs (such as *Libis Gas Station / "Kanto ng Libis"*), and last-mile TODA tricycles.

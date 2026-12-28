@@ -7,7 +7,9 @@ import {
   Fuel,
   MapPin,
   ReceiptText,
+  RefreshCw,
   ShieldCheck,
+  X,
 } from 'lucide-react';
 import {
   GAS_BRACKETS,
@@ -44,6 +46,8 @@ interface FareCalculatorViewProps {
   onSelectLandmark: (kind: 'pickup' | 'dropoff', lm: Landmark | null) => void;
   onSwapRoute: () => void;
   onClearRoute: () => void;
+  onClearPoint: (kind: 'pickup' | 'dropoff') => void;
+  onReplacePoint: (kind: 'pickup' | 'dropoff') => void;
   onMapSelectPoint: (point: LatLngPoint) => void;
   onPinModeChange: (mode: 'pickup' | 'dropoff') => void;
   onOutOfBoundsAttempt: () => void;
@@ -81,6 +85,8 @@ export function FareCalculatorView({
   onSelectLandmark,
   onSwapRoute,
   onClearRoute,
+  onClearPoint,
+  onReplacePoint,
   onMapSelectPoint,
   onPinModeChange,
   onOutOfBoundsAttempt,
@@ -189,24 +195,54 @@ export function FareCalculatorView({
             </div>
           </div>
 
-          {/* Pick-up & Drop-off Inputs (No marks or pins initially) */}
+          {/* Pick-up & Drop-off Inputs (No raw coordinates; per-point Replace & Delete controls) */}
           <div className="relative space-y-2.5">
-            <label className="block">
-              <span className="mb-1 flex items-center gap-2 text-xs font-semibold text-[var(--ink-secondary)]">
+            <div>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <label
+                  htmlFor="pickup-select"
+                  className="flex items-center gap-2 text-xs font-semibold text-[var(--ink-secondary)]"
+                >
+                  {pickup && (
+                    <span
+                      className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold"
+                      style={{
+                        background: 'var(--accent-primary)',
+                        color: 'var(--accent-primary-ink)',
+                      }}
+                    >
+                      A
+                    </span>
+                  )}
+                  <span>Pick-up</span>
+                </label>
+
                 {pickup && (
-                  <span
-                    className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold"
-                    style={{
-                      background: 'var(--accent-primary)',
-                      color: 'var(--accent-primary-ink)',
-                    }}
-                  >
-                    A
-                  </span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => onReplacePoint('pickup')}
+                      title="Replace Pick-up on map"
+                      className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] font-semibold text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)]"
+                    >
+                      <RefreshCw className="h-2.5 w-2.5" />
+                      Replace
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onClearPoint('pickup')}
+                      aria-label="Delete Pick-up point A"
+                      title="Delete Pick-up (A)"
+                      className="inline-flex h-5 w-5 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-secondary)] transition hover:border-[var(--accent-primary)] hover:text-[var(--ink-primary)]"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
                 )}
-                <span>Pick-up</span>
-              </span>
+              </div>
+
               <select
+                id="pickup-select"
                 aria-label="Pick-up"
                 value={selectedOriginId}
                 onChange={(e) => {
@@ -217,7 +253,7 @@ export function FareCalculatorView({
               >
                 <option value="">Select pick-up point…</option>
                 {selectedOriginId === '__custom__' && pickup && (
-                  <option value="__custom__">Map Pin ({pickup.label})</option>
+                  <option value="__custom__">{pickup.label}</option>
                 )}
                 {PPC_LANDMARKS.map((lm) => (
                   <option key={lm.id} value={lm.id}>
@@ -225,7 +261,7 @@ export function FareCalculatorView({
                   </option>
                 ))}
               </select>
-            </label>
+            </div>
 
             <button
               type="button"
@@ -241,16 +277,46 @@ export function FareCalculatorView({
               />
             </button>
 
-            <label className="block">
-              <span className="mb-1 flex items-center gap-2 text-xs font-semibold text-[var(--ink-secondary)]">
+            <div>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <label
+                  htmlFor="dropoff-select"
+                  className="flex items-center gap-2 text-xs font-semibold text-[var(--ink-secondary)]"
+                >
+                  {dropoff && (
+                    <span className="inline-flex h-4 w-4 items-center justify-center rounded-full border-2 border-[var(--accent-primary)] bg-[var(--bg-elevated)] text-[10px] font-bold text-[var(--ink-primary)]">
+                      B
+                    </span>
+                  )}
+                  <span>Drop-off</span>
+                </label>
+
                 {dropoff && (
-                  <span className="inline-flex h-4 w-4 items-center justify-center rounded-full border-2 border-[var(--accent-primary)] bg-[var(--bg-elevated)] text-[10px] font-bold text-[var(--ink-primary)]">
-                    B
-                  </span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => onReplacePoint('dropoff')}
+                      title="Replace Drop-off on map"
+                      className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] font-semibold text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)]"
+                    >
+                      <RefreshCw className="h-2.5 w-2.5" />
+                      Replace
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onClearPoint('dropoff')}
+                      aria-label="Delete Drop-off point B"
+                      title="Delete Drop-off (B)"
+                      className="inline-flex h-5 w-5 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--ink-secondary)] transition hover:border-[var(--accent-primary)] hover:text-[var(--ink-primary)]"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
                 )}
-                <span>Drop-off</span>
-              </span>
+              </div>
+
               <select
+                id="dropoff-select"
                 aria-label="Drop-off"
                 value={selectedDestId}
                 onChange={(e) => {
@@ -261,7 +327,7 @@ export function FareCalculatorView({
               >
                 <option value="">Select drop-off point…</option>
                 {selectedDestId === '__custom__' && dropoff && (
-                  <option value="__custom__">Map Pin ({dropoff.label})</option>
+                  <option value="__custom__">{dropoff.label}</option>
                 )}
                 {PPC_LANDMARKS.map((lm) => (
                   <option key={lm.id} value={lm.id}>
@@ -269,7 +335,7 @@ export function FareCalculatorView({
                   </option>
                 ))}
               </select>
-            </label>
+            </div>
           </div>
 
           {/* Regular vs 20% Discount Segmented Control */}

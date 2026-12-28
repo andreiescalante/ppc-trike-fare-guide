@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" fill="none">
+  <defs>
+    <pattern id="card-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#111111" stroke-opacity="0.045" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Outer Card Canvas -->
+  <rect width="1200" height="420" rx="28" fill="#F7F7F7"/>
+  <rect width="1200" height="420" rx="28" fill="url(#card-grid)"/>
+  <rect x="1" y="1" width="1198" height="418" rx="27" stroke="#111111" stroke-opacity="0.12" stroke-width="2"/>
+
+  <!-- Right-Side Real Puerto Princesa Road Loop Graphic -->
+  <g transform="translate(560, -20) scale(0.9)">
+    <path
+      d="M 272.2 445 L 288.2 442.5 L 285.4 432.6 L 287.8 415.9 L 327.1 417.6 L 380.7 420.4 L 380.8 417.1 L 381.4 377.3 L 375.5 371.6 L 421.8 324.6 L 447.6 329.7 L 495.3 324.5 L 503.9 343.1 L 503.2 349.7 L 497.9 349.6 L 494.3 366.8 L 470.6 365.9 L 465.9 365.8 L 472.6 356.8 L 472.5 348.4 L 503.2 349.7 L 503.8 342.4 L 493.8 324.5 L 489.4 305.3 L 505.2 297.6 L 510.2 294.8 L 512 266.7 L 525.7 264.6 L 527.3 252.4 L 525.1 241.2 L 527.8 240.9 L 522.8 219.9 L 520 220 L 520.3 196.3 L 517.2 184.1 L 519.4 173 L 517.3 166.4 L 509.3 167 L 499.3 167.8 L 500.1 170.9 L 479 174.1 L 481 147.2 L 496.7 99.4 L 493.4 78.1 L 487.3 78.5 L 486 61.3 L 487.3 78.5 L 427.3 81.2 L 426.4 94 L 345.8 80.6 L 336.6 55 L 330.1 55 L 313.7 55.1 L 312.6 72.4 L 325.1 113.1 L 319.9 126.3 L 314.7 128.4 L 308.9 132.2 L 317.3 132.3 L 327.6 108.3 L 343.6 107.1 L 352.1 183.8 L 378.8 206.8 L 367.3 218.9 L 364.9 221.6 L 378.8 206.8 L 418.8 229.5 L 417.4 254.2 L 421.3 280.1 L 418.7 297.2 L 422.2 318.1 L 422.9 354.4 L 396.2 400.8 L 388.6 421.1 L 327.1 417.6"
+      stroke="#111111"
+      stroke-width="4.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-opacity="0.88"
+    />
+    <circle cx="326.9" cy="421.9" r="7" fill="#111111"/>
+    <text x="327" y="446" text-anchor="middle" fill="#111111" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700">Rizal Ave</text>
+    <circle cx="506.8" cy="303" r="7" fill="#FFFFFF" stroke="#111111" stroke-width="3.5"/>
+    <text x="524" y="308" text-anchor="start" fill="#111111" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700">Kanto ng Libis</text>
+    <circle cx="509.2" cy="166.5" r="5.5" fill="#111111"/>
+    <text x="525" y="171" text-anchor="start" fill="#525252" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700">Robinsons</text>
+    <circle cx="485.1" cy="61.2" r="5.5" fill="#111111"/>
+    <text x="485" y="46" text-anchor="middle" fill="#525252" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700">San Jose</text>
+    <circle cx="314.8" cy="128.7" r="5.5" fill="#111111"/>
+    <text x="298" y="133" text-anchor="end" fill="#525252" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700">PSU</text>
+  </g>
+
+  <!-- Left Brand Lockup & Details -->
+  <g transform="translate(72, 74)">
+    <!-- Kanto Turn (A -> B) Mark -->
+    <rect width="76" height="76" rx="20" fill="#111111"/>
+    <path d="M26 56V26C26 22.1 29.2 19 33.1 19H42.8C50.1 19 56 24.9 56 32.1C56 39.4 50.1 45.2 42.8 45.2H38" stroke="#FAFAFA" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="26" cy="56" r="7" fill="#FAFAFA"/>
+    <circle cx="26" cy="56" r="2.8" fill="#111111"/>
+    <circle cx="40.5" cy="45.2" r="7.2" fill="#111111" stroke="#FAFAFA" stroke-width="3.5"/>
+
+    <!-- Wordmark -->
+    <text x="98" y="46" fill="#111111" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="48" font-weight="800" letter-spacing="-1.5">ppc trike<tspan fill="#737373">.</tspan></text>
+    <text x="100" y="72" fill="#525252" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" font-weight="700" letter-spacing="3.2">PUERTO PRINCESA CITY · FARE &amp; ROUTE GUIDE</text>
+
+    <!-- Description -->
+    <text x="0" y="128" fill="#111111" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="22" font-weight="700">Official Tricycle Fare Matrix &amp; Commute Assistant</text>
+    <text x="0" y="158" fill="#525252" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" font-weight="500">Helping locals and visitors verify City Ordinance No. 1185 fares</text>
+    <text x="0" y="182" fill="#525252" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" font-weight="500">and avoid driver overcharging with transparent DOE fuel brackets.</text>
+
+    <!-- Feature Pills -->
+    <g transform="translate(0, 212)">
+      <rect x="0" y="0" width="166" height="34" rx="17" fill="#111111"/>
+      <text x="83" y="22" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700">Ord. 1185 &amp; 1129</text>
+
+      <rect x="178" y="0" width="174" height="34" rx="17" fill="#FFFFFF" stroke="#111111" stroke-opacity="0.16" stroke-width="1.5"/>
+      <text x="265" y="22" text-anchor="middle" fill="#111111" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700">DOE Region IV-B Sync</text>
+
+      <rect x="364" y="0" width="150" height="34" rx="17" fill="#FFFFFF" stroke="#111111" stroke-opacity="0.16" stroke-width="1.5"/>
+      <text x="439" y="22" text-anchor="middle" fill="#111111" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700">Offline-Ready PWA</text>
+    </g>
+
+    <!-- Author Credit -->
+    <text x="0" y="286" fill="#525252" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="13.5" font-weight="600">Voluntary open-source community project by <tspan fill="#111111" font-weight="700">Christopher Andrei Escalante</tspan></text>
+  </g>
+</svg>

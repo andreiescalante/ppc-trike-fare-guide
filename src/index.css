@@ -295,33 +295,33 @@ dialog.fare-dialog[open]:where(:not([data-closing]))::backdrop {
   }
 }
 
-/* Opening Splash Screen — Fast PPC Track Route -> Zoom-In / Zoom-Out to Brand Lockup */
+/* Opening Splash Screen — Fast Real PPC Road Track -> Zoom-In / Zoom-Out to Brand Lockup */
 @keyframes splashTrackSprint {
   0% {
-    stroke-dashoffset: 1100;
+    stroke-dashoffset: 2200;
     opacity: 0.35;
   }
-  70% {
+  72% {
     stroke-dashoffset: 0;
     opacity: 1;
   }
   100% {
     stroke-dashoffset: 0;
-    opacity: 0.9;
+    opacity: 0.92;
   }
 }
 
 @keyframes splashTrackCameraZoom {
   0% {
-    transform: scale(0.96);
+    transform: scale(0.95);
     opacity: 0;
   }
-  14% {
+  15% {
     transform: scale(1);
     opacity: 1;
   }
-  52% {
-    transform: scale(1.16);
+  56% {
+    transform: scale(1.18);
     opacity: 0.95;
   }
   100% {
@@ -378,19 +378,19 @@ dialog.fare-dialog[open]:where(:not([data-closing]))::backdrop {
 }
 
 .splash-track-stage {
-  animation: splashTrackCameraZoom 1550ms var(--ease-in-out) 60ms forwards;
+  animation: splashTrackCameraZoom 1600ms var(--ease-in-out) 60ms forwards;
 }
 
 .splash-track-path {
-  stroke-dasharray: 1100;
-  stroke-dashoffset: 1100;
-  animation: splashTrackSprint 880ms var(--ease-out) 80ms forwards;
+  stroke-dasharray: 2200;
+  stroke-dashoffset: 2200;
+  animation: splashTrackSprint 960ms var(--ease-out) 80ms forwards;
 }
 
 .splash-track-subpath {
-  stroke-dasharray: 1100;
-  stroke-dashoffset: 1100;
-  animation: splashTrackSprint 780ms var(--ease-out) 260ms forwards;
+  stroke-dasharray: 600;
+  stroke-dashoffset: 600;
+  animation: splashTrackSprint 820ms var(--ease-out) 260ms forwards;
 }
 
 .splash-brand-lockup {

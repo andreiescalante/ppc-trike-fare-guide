@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 88" fill="none">
+  <rect x="8" y="12" width="64" height="64" rx="18" fill="#111111"/>
+  <path d="M30 59V34C30 30.7 32.7 28 36 28H44C50.1 28 55 32.9 55 39C55 45.1 50.1 50 44 50H40" stroke="#FAFAFA" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="30" cy="59" r="6" fill="#FAFAFA"/>
+  <circle cx="30" cy="59" r="2.4" fill="#111111"/>
+  <circle cx="42" cy="50" r="6.5" fill="#111111" stroke="#FAFAFA" stroke-width="3"/>
+  <text x="88" y="50" fill="#111111" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="38" font-weight="800" letter-spacing="-1.2">ppc trike<tspan fill="#737373">.</tspan></text>
+  <text x="90" y="70" fill="#525252" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" letter-spacing="2.4">FARE &amp; ROUTE GUIDE</text>
+</svg>

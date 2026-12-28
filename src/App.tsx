@@ -22,6 +22,10 @@ import {
 } from './lib/fareCalculator';
 import { fetchPpcRoute, type RouteResult } from './lib/routingService';
 import {
+  getImmediateFriendlyLabel,
+  reverseGeocodePpcPoint,
+} from './lib/geocodingService';
+import {
   applyMetaColorScheme,
   getEffectiveScheme,
   getStoredScheme,
@@ -181,13 +185,52 @@ export function App() {
     setActivePinMode('pickup');
   };
 
-  const handleMapSelectPoint = (pt: LatLngPoint) => {
-    const label = `${pt.lat.toFixed(4)}, ${pt.lng.toFixed(4)}`;
-    if (activePinMode === 'pickup') {
-      setPickup({ ...pt, label });
-      setActivePinMode('dropoff');
+  const handleClearSinglePoint = (kind: 'pickup' | 'dropoff') => {
+    if (kind === 'pickup') {
+      setPickup(null);
+      setActivePinMode('pickup');
     } else {
-      setDropoff({ ...pt, label });
+      setDropoff(null);
+      setActivePinMode('dropoff');
+    }
+  };
+
+  const handleStartReplacePoint = (kind: 'pickup' | 'dropoff') => {
+    setActivePinMode(kind);
+    setToastMessage(
+      kind === 'pickup'
+        ? 'Tap anywhere on the PPC map to replace Pick-up (A).'
+        : 'Tap anywhere on the PPC map to replace Drop-off (B).'
+    );
+  };
+
+  const handleMapSelectPoint = (pt: LatLngPoint) => {
+    const targetKind = activePinMode;
+    const { label: initialLabel, isExactLandmark } = getImmediateFriendlyLabel(pt);
+
+    if (targetKind === 'pickup') {
+      setPickup({ ...pt, label: initialLabel });
+      if (!dropoff) setActivePinMode('dropoff');
+    } else {
+      setDropoff({ ...pt, label: initialLabel });
+    }
+
+    if (!isExactLandmark) {
+      void reverseGeocodePpcPoint(pt).then((streetLabel) => {
+        if (targetKind === 'pickup') {
+          setPickup((curr) =>
+            curr && curr.lat === pt.lat && curr.lng === pt.lng
+              ? { ...curr, label: streetLabel }
+              : curr
+          );
+        } else {
+          setDropoff((curr) =>
+            curr && curr.lat === pt.lat && curr.lng === pt.lng
+              ? { ...curr, label: streetLabel }
+              : curr
+          );
+        }
+      });
     }
   };
 
@@ -344,6 +387,8 @@ export function App() {
             onSelectLandmark={handleSelectLandmark}
             onSwapRoute={handleSwapRoute}
             onClearRoute={handleClearRoute}
+            onClearPoint={handleClearSinglePoint}
+            onReplacePoint={handleStartReplacePoint}
             onMapSelectPoint={handleMapSelectPoint}
             onPinModeChange={setActivePinMode}
             onOutOfBoundsAttempt={() =>
