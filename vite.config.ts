@@ -54,7 +54,7 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /^https:\/\/[a-c]\.tile\.openstreetmap\.org\/.*/i,
+            urlPattern: /^https:\/\/([a-c]\.)?tile\.openstreetmap\.org\/.*/i,
             handler: 'CacheFirst',
             options: {
               cacheName: 'osm-ppc-tiles',
@@ -62,7 +62,7 @@ export default defineConfig({
                 statuses: [0, 200],
               },
               expiration: {
-                maxEntries: 400,
+                maxEntries: 600,
                 maxAgeSeconds: 60 * 60 * 24 * 30,
               },
             },

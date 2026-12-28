@@ -199,7 +199,7 @@ export function App() {
       });
 
     return () => controller.abort();
-  }, [pickup, dropoff]);
+  }, [pickup, dropoff, isOnline]);
 
   const activeDetour =
     useTrikeDetour && routeResult?.trikeDetour ? routeResult.trikeDetour : null;
@@ -502,7 +502,7 @@ export function App() {
               <button
                 type="button"
                 onClick={handleInstallClick}
-                aria-label="Install app for offline use"
+                aria-label="Install app to Home Screen"
                 title="Install app"
                 className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2.5 text-[11px] font-bold text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] active:scale-95"
               >

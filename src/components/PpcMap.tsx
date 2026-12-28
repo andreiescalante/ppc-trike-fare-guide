@@ -134,8 +134,8 @@ export function PpcMap({
       zoomControl: false,
     });
 
-    // Do NOT pass `bounds` to tileLayer so tiles always fill 100% of the viewport with zero gray gutters
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    // Use single-host OSM tile endpoint so cached tiles never miss across random a/b/c subdomains
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap',
       maxZoom: PPC_MAP_ZOOM.max,
     }).addTo(map);
@@ -550,7 +550,7 @@ export function PpcMap({
           }`}
         >
           <span className="glass-chrome inline-block rounded-[var(--radius-pill)] px-3 py-1 text-[11px] font-semibold text-[var(--ink-primary)]">
-            Offline direct-line estimate
+            No connection · Straight-line estimate
           </span>
         </div>
       )}

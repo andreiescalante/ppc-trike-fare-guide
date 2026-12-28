@@ -58,7 +58,7 @@ export function InstallAppModal({
           </h2>
           <p className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">
             {isTaglish
-              ? 'Idagdag sa Home Screen ng iyong phone para mabilis mabuksan kahit walang internet.'
+              ? 'Idagdag sa Home Screen ng iyong phone para mabilis mabuksan kahit kailan.'
               : 'Add this guide to your Home Screen for quick full-screen access anytime.'}
           </p>
         </div>

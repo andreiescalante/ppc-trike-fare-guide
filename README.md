@@ -26,7 +26,7 @@
 - **Transparent DOE Region IV-B Fuel Monitor:** Displays the latest observed Puerto Princesa gasoline range from the **Department of Energy (DOE) OIMB Region IV-B (MIMAROPA)** weekly monitoring portal, with a clear disclaimer that Philippine pump prices adjust weekly every Tuesday (6:00 AM PHT) rather than daily.
 - **Curated PPC Commute Guide (*Paano Pumunta?*):** Hallucination-free Taglish and English directions combining multicab/jeepney corridors, local *kanto* drop-off hubs (such as *Libis Gas Station / "Kanto ng Libis"*), and last-mile TODA tricycles.
 - **Overcharging Protection (Section 3 of City Ordinance No. 1129):** Quick reference for prohibited overcharging acts, official fines (`₱1,000` / `₱2,000` / `₱5,000`), and a copyable Fare Report Slip with live overcharge calculation.
-- **Offline-Ready PWA:** Built with Vite + React + TypeScript + Tailwind CSS + Leaflet + self-hosted Allo variable typography. Zero paid map APIs required.
+- **Installable Web App (PWA):** Built with Vite + React + TypeScript + Tailwind CSS + Leaflet + self-hosted Allo variable typography. Zero paid map APIs required. Fare matrix, curated routes, and report slip remain usable on spotty connections (live map tiles and street routing require internet).
 
 ## Quick Start
 
@@ -62,7 +62,7 @@ Every **Wednesday at 10:00 AM PHT**, `.github/workflows/weekly-fuel-check.yml` a
 Want to help make commuting in Puerto Princesa fairer and easier? See [CONTRIBUTING.md](./CONTRIBUTING.md) for how to:
 - Add missing **PPC landmarks, barangay nicknames (*kanto*), multicab/jeepney routes, or TODA terminals** in `src/data/ppcTransitGraph.ts`.
 - Update the weekly DOE Region IV-B fuel monitoring config in `public/data/fuel-config.json`.
-- Improve accessibility, Taglish translations, or offline PWA support.
+- Improve accessibility, Taglish translations, or PWA install experience.
 
 ## Credits & Disclaimer
 
