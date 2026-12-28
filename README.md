@@ -27,16 +27,20 @@ npm run build
 
 ## Deploying to Cloudflare Pages (Free)
 
-This project is pre-configured for **Cloudflare Pages** (including SPA routing via `public/_redirects`):
+The Cloudflare Pages project **`ppc-trike-fare-guide`** (`https://ppc-trike-fare-guide.pages.dev`) is pre-configured with SPA routing (`public/_redirects`) and a GitHub Actions auto-deploy workflow (`.github/workflows/deploy-cloudflare-pages.yml`).
 
-1. Open **Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git**.
-2. Select `andreiescalante/ppc-trike-fare-guide`.
-3. Configure build settings:
-   - **Framework preset:** `Vite`
-   - **Production branch:** `main`
-   - **Build command:** `npm run build`
-   - **Build output directory:** `dist`
-4. Click **Save and Deploy**.
+### Option A — Automatic Deploy via GitHub Actions (Recommended)
+1. In Cloudflare Dashboard → **My Profile → API Tokens → Create Token**, create a token with **Account → Cloudflare Pages → Edit** permission.
+2. In GitHub → **Settings → Secrets and variables → Actions**, add:
+   - `CLOUDFLARE_API_TOKEN` — your API token
+   - `CLOUDFLARE_ACCOUNT_ID` — your Cloudflare Account ID
+3. Push to `main` (or click **Actions → Deploy to Cloudflare Pages → Run workflow**). Every push and every Wednesday DOE fuel update will auto-deploy!
+
+### Option B — Direct Local Deploy (One Command)
+```bash
+npm run build
+npx wrangler pages deploy dist --project-name=ppc-trike-fare-guide
+```
 
 ### Automated Weekly DOE Fuel Updates (GitHub Actions)
 Every **Wednesday at 10:00 AM PHT**, `.github/workflows/weekly-fuel-check.yml` automatically:
