@@ -106,7 +106,7 @@ export function RoutesAndCommuteView({
 
   const formatLandmarkLabel = (lm?: Landmark) => {
     if (!lm) return '';
-    if (!isTaglish && lm.id === 'kanto-libis') return 'Libis Gas Station (Main Road Corner)';
+    if (!isTaglish && lm.id === 'kanto-libis') return 'Libis Shell Gas Station (Main Road Corner)';
     return lm.name;
   };
 

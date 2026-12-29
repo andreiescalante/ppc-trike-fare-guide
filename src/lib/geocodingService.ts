@@ -41,7 +41,7 @@ export function searchLocalPpcLandmarks(
     id: `lm:${lm.id}`,
     label:
       language === 'english' && lm.id === 'kanto-libis'
-        ? 'Libis Gas Station (Main Road Corner)'
+        ? 'Libis Shell Gas Station (Main Road Corner)'
         : lm.name,
     subtitle:
       language === 'english' ? `${lm.barangay} District` : `Brgy. ${lm.barangay}`,

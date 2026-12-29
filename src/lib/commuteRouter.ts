@@ -80,7 +80,7 @@ function findCorridorConnecting(
 
 function displayLandmarkName(lm: Landmark, isTaglish: boolean): string {
   if (!isTaglish && lm.id === 'kanto-libis') {
-    return 'Libis Gas Station (Main Road Corner)';
+    return 'Libis Shell Gas Station (Main Road Corner)';
   }
   return lm.name;
 }
