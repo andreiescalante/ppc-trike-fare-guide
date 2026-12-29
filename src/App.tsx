@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   Calculator,
   Compass,
@@ -54,11 +54,20 @@ import { BrandLogo } from './components/BrandLogo';
 import { FareCalculatorView } from './components/FareCalculatorView';
 import { InstallAppModal } from './components/InstallAppModal';
 import { type SelectedPoint } from './components/PpcMap';
-import { ReportView } from './components/ReportView';
-import { RoutesAndCommuteView } from './components/RoutesAndCommuteView';
 import { SplashScreen } from './components/SplashScreen';
-import { TariffView } from './components/TariffView';
 import { usePwaInstall } from './lib/pwaInstall';
+
+const RoutesAndCommuteView = lazy(() =>
+  import('./components/RoutesAndCommuteView').then((m) => ({
+    default: m.RoutesAndCommuteView,
+  }))
+);
+const TariffView = lazy(() =>
+  import('./components/TariffView').then((m) => ({ default: m.TariffView }))
+);
+const ReportView = lazy(() =>
+  import('./components/ReportView').then((m) => ({ default: m.ReportView }))
+);
 
 type AppTab = 'fare' | 'routes' | 'tariff' | 'report';
 
@@ -581,38 +590,48 @@ export function App() {
           />
         )}
 
-        {activeTab === 'routes' && (
-          <RoutesAndCommuteView
-            key={routePrefill.key}
-            bracketId={selectedBracketId}
-            riderCategory={riderCategory}
-            language={language}
-            initialOriginId={routePrefill.originId}
-            initialDestinationId={routePrefill.destinationId}
-            onLanguageChange={handleLanguageChange}
-            onRiderCategoryChange={setRiderCategory}
-            onOpenRouteInCalculator={handleOpenRouteInCalculator}
-          />
-        )}
-
-        {activeTab === 'tariff' && (
-          <TariffView
-            fuelConfig={fuelConfig}
-            selectedBracketId={selectedBracketId}
-            language={language}
-            onSelectBracket={setSelectedBracketId}
-          />
-        )}
-
-        {activeTab === 'report' && (
-          <ReportView
-            fuelConfig={fuelConfig}
-            language={language}
-            lastRouteSummary={
-              pickup && dropoff ? `${pickup.label} → ${dropoff.label}` : ''
+        {activeTab !== 'fare' && (
+          <Suspense
+            fallback={
+              <div className="mx-auto flex min-h-[40vh] max-w-[1160px] items-center justify-center px-4 text-xs font-semibold text-[var(--ink-secondary)]">
+                Loading…
+              </div>
             }
-            lastLegalFarePhp={fareResult?.activePerPassengerPhp ?? null}
-          />
+          >
+            {activeTab === 'routes' && (
+              <RoutesAndCommuteView
+                key={routePrefill.key}
+                bracketId={selectedBracketId}
+                riderCategory={riderCategory}
+                language={language}
+                initialOriginId={routePrefill.originId}
+                initialDestinationId={routePrefill.destinationId}
+                onLanguageChange={handleLanguageChange}
+                onRiderCategoryChange={setRiderCategory}
+                onOpenRouteInCalculator={handleOpenRouteInCalculator}
+              />
+            )}
+
+            {activeTab === 'tariff' && (
+              <TariffView
+                fuelConfig={fuelConfig}
+                selectedBracketId={selectedBracketId}
+                language={language}
+                onSelectBracket={setSelectedBracketId}
+              />
+            )}
+
+            {activeTab === 'report' && (
+              <ReportView
+                fuelConfig={fuelConfig}
+                language={language}
+                lastRouteSummary={
+                  pickup && dropoff ? `${pickup.label} → ${dropoff.label}` : ''
+                }
+                lastLegalFarePhp={fareResult?.activePerPassengerPhp ?? null}
+              />
+            )}
+          </Suspense>
         )}
       </main>
 

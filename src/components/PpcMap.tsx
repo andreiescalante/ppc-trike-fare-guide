@@ -5,6 +5,7 @@ import {
   Crosshair,
   ExternalLink,
   Fuel,
+  Loader2,
   Minus,
   Plus,
   RotateCcw,
@@ -104,10 +105,12 @@ export function PpcMap({
   const mapRef = useRef<L.Map | null>(null);
   const pickupMarkerRef = useRef<L.Marker | null>(null);
   const dropoffMarkerRef = useRef<L.Marker | null>(null);
+  const routeCasingRef = useRef<L.Polyline | null>(null);
   const routeLineRef = useRef<L.Polyline | null>(null);
   const restrictedLinesRef = useRef<L.Polyline[]>([]);
 
   const [mobileFuelOpen, setMobileFuelOpen] = useState(false);
+  const [isTilesLoading, setIsTilesLoading] = useState(true);
 
   const onSelectRef = useRef(onMapSelectPoint);
   const onOobRef = useRef(onOutOfBoundsAttempt);
@@ -124,6 +127,7 @@ export function PpcMap({
       [PPC_CITY_BOUNDS.north, PPC_CITY_BOUNDS.east]
     );
 
+    const isMobile = window.innerWidth < 1024;
     const map = L.map(containerRef.current, {
       center: [PPC_CENTER.lat, PPC_CENTER.lng],
       zoom: PPC_MAP_ZOOM.default,
@@ -132,21 +136,29 @@ export function PpcMap({
       maxBounds: bounds,
       maxBoundsViscosity: 1.0,
       zoomControl: false,
+      preferCanvas: true,
     });
 
-    // Use single-host OSM tile endpoint so cached tiles never miss across random a/b/c subdomains
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    // Single-host OSM tile endpoint with generous tile buffer for smooth mobile panning
+    const tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap',
       maxZoom: PPC_MAP_ZOOM.max,
+      keepBuffer: 4,
+      updateWhenZooming: false,
+      updateWhenIdle: false,
     }).addTo(map);
+
+    tileLayer.on('loading', () => setIsTilesLoading(true));
+    tileLayer.on('load', () => setIsTilesLoading(false));
+    tileLayer.on('tileerror', () => setIsTilesLoading(false));
 
     PPC_LANDMARKS.forEach((lm) => {
       L.circleMarker([lm.lat, lm.lng], {
-        radius: 4,
+        radius: isMobile ? 3 : 4,
         color: '#FFFFFF',
-        weight: 1.5,
+        weight: isMobile ? 1.25 : 1.5,
         fillColor: '#111111',
-        fillOpacity: 0.78,
+        fillOpacity: isMobile ? 0.58 : 0.78,
       })
         .bindTooltip(lm.name, { direction: 'top', offset: [0, -6] })
         .on('click', (e) => {
@@ -223,10 +235,12 @@ export function PpcMap({
     }
   }, [dropoff]);
 
-  // Sync road-following route polyline + dashed monochrome overlay for restricted National Highways
+  // Sync road-following route polyline (with crisp white halo casing) + red dashed overlay for National Highways
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
+    routeCasingRef.current?.remove();
+    routeCasingRef.current = null;
     routeLineRef.current?.remove();
     routeLineRef.current = null;
     restrictedLinesRef.current.forEach((line) => line.remove());
@@ -234,10 +248,20 @@ export function PpcMap({
 
     if (routeCoordinates.length >= 2) {
       const isOffline = routeSource === 'offline-estimate';
+      if (!isOffline) {
+        routeCasingRef.current = L.polyline(routeCoordinates, {
+          color: '#FFFFFF',
+          weight: 8.5,
+          opacity: 0.92,
+          lineJoin: 'round',
+          lineCap: 'round',
+        }).addTo(map);
+      }
+
       routeLineRef.current = L.polyline(routeCoordinates, {
         color: isOffline ? '#525252' : '#111111',
-        weight: isOffline ? 3.5 : 5.5,
-        opacity: 0.92,
+        weight: isOffline ? 3.5 : 5,
+        opacity: 0.95,
         dashArray: isOffline ? '8 8' : undefined,
         lineJoin: 'round',
         lineCap: 'round',
@@ -282,6 +306,16 @@ export function PpcMap({
         className="h-full w-full"
         aria-label="Puerto Princesa City Main Zone Map"
       />
+
+      {/* Subtle Map Tile Loading Pill (auto-hides as soon as tiles finish) */}
+      {isTilesLoading && !mobileSheetExpanded && (
+        <div className="pointer-events-none absolute top-[118px] left-1/2 z-[410] -translate-x-1/2 lg:top-6">
+          <span className="glass-chrome inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-[var(--ink-primary)]">
+            <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+            <span>Loading map…</span>
+          </span>
+        </div>
+      )}
 
       {/* Mobile Top Map Bar (< 1024px): Pin Mode Pill (Left) + PPC Fuel Monitor Pill/Card (Right) */}
       <div

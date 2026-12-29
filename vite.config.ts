@@ -6,6 +6,15 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig({
   build: {
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          leaflet: ['leaflet'],
+          icons: ['lucide-react'],
+          react: ['react', 'react-dom'],
+        },
+      },
+    },
   },
   esbuild: {
     drop: ['console', 'debugger'],

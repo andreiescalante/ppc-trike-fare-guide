@@ -529,6 +529,7 @@ dialog.fare-dialog[open]:where(:not([data-closing]))::backdrop {
 /* Leaflet Polish & Monochrome Cartographic Styling */
 .leaflet-container {
   font-family: var(--font-ui);
+  background: #EFECE6;
   z-index: 1;
 }
 

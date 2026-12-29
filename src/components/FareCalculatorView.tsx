@@ -707,7 +707,7 @@ export function FareCalculatorView({
               ? highwayAdvisory?.hasRestrictedHighway
                 ? '252px'
                 : '214px'
-              : '164px',
+              : '156px',
           transform: dragOffsetY ? `translateY(${dragOffsetY}px)` : undefined,
           transitionProperty: dragOffsetY ? 'none' : 'max-height, transform',
           transitionDuration: '260ms',
@@ -763,9 +763,11 @@ export function FareCalculatorView({
                   type="button"
                   data-no-drag="true"
                   onClick={onClearRoute}
-                  className="rounded-lg px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                  aria-label={isTaglish ? 'I-clear ang mapa at pins' : 'Clear map pins'}
+                  className="inline-flex min-h-[28px] items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 text-[11px] font-bold text-[var(--ink-primary)] transition active:scale-95"
                 >
-                  Clear
+                  <X className="h-3 w-3 shrink-0" />
+                  <span>Clear</span>
                 </button>
               )}
               <button
